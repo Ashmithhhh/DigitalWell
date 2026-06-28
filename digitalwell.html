@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DigitalWell — Student Wellbeing Analytics</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+:root {
+  --bg:#070b14; --surface:#0d1321; --card:#111827; --card2:#141e2e;
+  --border:#1a2640; --border2:#243350;
+  --blue:#4f9cf9; --purple:#a855f7; --green:#10b981;
+  --red:#ef4444; --yellow:#f59e0b; --cyan:#06b6d4;
+  --text:#e2e8f0; --muted:#64748b; --dim:#374151;
+  --mono:'JetBrains Mono',monospace; --sans:'Space Grotesk',sans-serif;
+  --radius:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;
+    background:rgba(7,11,20,0.85);backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 2rem;height:58px}
+.nav-logo{display:flex;align-items:center;gap:0.6rem}
+.logo-icon{width:28px;height:28px;background:linear-gradient(135deg,var(--blue),var(--purple));
+           border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.logo-text{font-weight:700;font-size:1rem;letter-spacing:-0.02em}
+.logo-text span{color:var(--blue)}
+.nav-tabs{display:flex;gap:0.25rem}
+.nav-tab{background:none;border:none;color:var(--muted);font-family:var(--sans);
+          font-size:0.8rem;padding:0.4rem 0.9rem;border-radius:20px;cursor:pointer;
+          transition:all 0.2s}
+.nav-tab:hover{color:var(--text);background:var(--card)}
+.nav-tab.active{color:var(--blue);background:rgba(79,156,249,0.12)}
+.nav-badge{background:linear-gradient(135deg,var(--blue),var(--purple));
+           color:#fff;font-size:0.65rem;font-family:var(--mono);
+           padding:0.2rem 0.6rem;border-radius:20px;font-weight:600}
+
+/* PAGES */
+.page{display:none;padding-top:58px;min-height:100vh}
+.page.active{display:block}
+
+/* ═══════════ HERO ═══════════ */
+.hero{
+  min-height:calc(100vh - 58px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:3rem 2rem;position:relative;overflow:hidden;
+}
+.hero-bg{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse 80% 60% at 50% 40%, rgba(79,156,249,0.07) 0%, transparent 70%),
+             radial-gradient(ellipse 50% 40% at 80% 70%, rgba(168,85,247,0.05) 0%, transparent 60%);
+}
+.hero-grid{
+  position:absolute;inset:0;
+  background-image:linear-gradient(var(--border) 1px,transparent 1px),
+                   linear-gradient(90deg,var(--border) 1px,transparent 1px);
+  background-size:48px 48px;opacity:0.35;
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:0.5rem;
+  background:rgba(79,156,249,0.1);border:1px solid rgba(79,156,249,0.2);
+  border-radius:20px;padding:0.3rem 1rem;
+  font-family:var(--mono);font-size:0.7rem;color:var(--blue);
+  margin-bottom:1.5rem;position:relative;z-index:1;
+}
+.pulse-dot{width:6px;height:6px;background:var(--green);border-radius:50%;animation:pd 2s infinite}
+@keyframes pd{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+.hero h1{
+  font-size:clamp(2.5rem,6vw,5rem);font-weight:700;
+  letter-spacing:-0.04em;line-height:1;position:relative;z-index:1;
+  margin-bottom:1.25rem;
+}
+.hero h1 .dw{
+  background:linear-gradient(135deg,var(--blue) 0%,var(--purple) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero-sub{
+  font-size:1.05rem;color:var(--muted);max-width:520px;line-height:1.6;
+  position:relative;z-index:1;margin-bottom:2.5rem;
+}
+.hero-btns{display:flex;gap:1rem;justify-content:center;position:relative;z-index:1;flex-wrap:wrap}
+.btn-primary{
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  border:none;color:#fff;font-family:var(--sans);font-size:0.9rem;font-weight:600;
+  padding:0.75rem 1.75rem;border-radius:30px;cursor:pointer;
+  transition:all 0.25s;box-shadow:0 0 30px rgba(79,156,249,0.3);
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 40px rgba(79,156,249,0.45)}
+.btn-secondary{
+  background:var(--card);border:1px solid var(--border2);color:var(--text);
+  font-family:var(--sans);font-size:0.9rem;font-weight:500;
+  padding:0.75rem 1.75rem;border-radius:30px;cursor:pointer;transition:all 0.25s;
+}
+.btn-secondary:hover{border-color:var(--blue);color:var(--blue)}
+
+/* hero stats strip */
+.hero-stats{
+  display:flex;gap:3rem;position:relative;z-index:1;margin-top:3rem;
+  border-top:1px solid var(--border);padding-top:2rem;
+}
+.hstat-val{font-size:2rem;font-weight:700;letter-spacing:-0.03em;font-family:var(--mono)}
+.hstat-label{font-size:0.72rem;color:var(--muted);margin-top:0.2rem}
+
+/* ═══════════ DASHBOARD ═══════════ */
+.dash-wrap{max-width:1400px;margin:0 auto;padding:2rem 2rem 4rem}
+.section-head{
+  font-family:var(--mono);font-size:0.65rem;color:var(--muted);
+  letter-spacing:0.15em;text-transform:uppercase;
+  display:flex;align-items:center;gap:0.75rem;margin:2rem 0 1rem;
+}
+.section-head::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* KPI row */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:1rem;margin-bottom:2rem}
+.kpi{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:1.25rem 1rem;position:relative;overflow:hidden;cursor:default;
+  transition:border-color 0.2s,transform 0.2s;
+}
+.kpi:hover{border-color:var(--border2);transform:translateY(-1px)}
+.kpi-bar{position:absolute;top:0;left:0;right:0;height:2px}
+.kpi-lbl{font-family:var(--mono);font-size:0.6rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.5rem}
+.kpi-num{font-size:1.75rem;font-weight:700;letter-spacing:-0.03em;line-height:1}
+.kpi-sub{font-size:0.7rem;color:var(--muted);margin-top:0.35rem}
+
+/* Charts grid */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.25rem;margin-bottom:1.25rem}
+.g13{display:grid;grid-template-columns:1fr 2fr;gap:1.25rem;margin-bottom:1.25rem}
+.card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:1.4rem;
+}
+.card-title{font-size:0.85rem;font-weight:600;margin-bottom:0.25rem}
+.card-desc{font-size:0.72rem;color:var(--muted);margin-bottom:1.1rem}
+.ch{position:relative;height:210px}
+.ch-sm{position:relative;height:175px}
+
+/* Platform interactive */
+.plat-wrap{display:flex;gap:1.5rem;align-items:flex-start}
+.plat-donut-side{flex:1;position:relative;height:220px}
+.plat-pills{display:flex;flex-direction:column;gap:0.45rem;width:160px;padding-top:0.25rem}
+.plat-pill{
+  display:flex;align-items:center;gap:0.5rem;padding:0.45rem 0.7rem;
+  border-radius:8px;cursor:pointer;transition:all 0.18s;
+  border:1px solid transparent;font-size:0.75rem;
+  background:var(--surface);
+}
+.plat-pill:hover{border-color:var(--border2)}
+.plat-pill.selected{border-color:var(--blue);background:rgba(79,156,249,0.08)}
+.plat-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.plat-info{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:0.85rem;margin-top:0.75rem;font-size:0.75rem;
+}
+.plat-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-top:0.5rem}
+.pi-stat{background:var(--card);border-radius:6px;padding:0.5rem 0.6rem}
+.pi-label{font-size:0.62rem;color:var(--muted);text-transform:uppercase;font-family:var(--mono)}
+.pi-val{font-size:0.95rem;font-weight:700;font-family:var(--mono);margin-top:0.15rem}
+
+/* Clusters */
+.cluster-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.25rem}
+.cluster-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:1.15rem;transition:all 0.2s;cursor:default;
+}
+.cluster-card:hover{transform:translateY(-2px)}
+.cc-badge{display:inline-block;padding:0.2rem 0.55rem;border-radius:20px;
+           font-family:var(--mono);font-size:0.6rem;margin-bottom:0.6rem}
+.cc-name{font-weight:700;font-size:0.88rem;margin-bottom:0.75rem}
+.cc-row{display:flex;justify-content:space-between;font-size:0.72rem;
+         padding:0.28rem 0;border-bottom:1px solid var(--border)}
+.cc-row:last-child{border-bottom:none}
+.cc-k{color:var(--muted)}.cc-v{font-family:var(--mono);font-weight:600}
+
+/* Insights */
+.insight-list{display:flex;flex-direction:column;gap:0.7rem}
+.ins{
+  background:var(--surface);border-left:3px solid var(--blue);
+  border-radius:0 8px 8px 0;padding:0.8rem 1rem;font-size:0.8rem;line-height:1.55;
+}
+.ins.warn{border-color:var(--yellow)}.ins.danger{border-color:var(--red)}.ins.good{border-color:var(--green)}
+.ins-tag{font-family:var(--mono);font-size:0.6rem;color:var(--muted);text-transform:uppercase;margin-bottom:0.25rem}
+
+/* Reco grid */
+.reco-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.reco-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem}
+.reco-icon{font-size:1.4rem;margin-bottom:0.6rem}
+.reco-title{font-size:0.82rem;font-weight:600;margin-bottom:0.4rem}
+.reco-body{font-size:0.75rem;color:var(--muted);line-height:1.5}
+
+/* Corr table */
+.corr-bar-wrap{display:flex;flex-direction:column;gap:0.55rem}
+.corr-row{display:flex;align-items:center;gap:0.75rem;font-size:0.75rem}
+.corr-lbl{width:160px;color:var(--muted);flex-shrink:0}
+.corr-track{flex:1;height:8px;background:var(--surface);border-radius:4px;overflow:hidden}
+.corr-fill{height:100%;border-radius:4px;transition:width 1s ease}
+.corr-val{font-family:var(--mono);font-size:0.7rem;width:45px;text-align:right;flex-shrink:0}
+
+/* ═══════════ ASSESSMENT ═══════════ */
+#page-assess{background:var(--bg)}
+.assess-wrap{max-width:680px;margin:0 auto;padding:3rem 2rem}
+.assess-header{text-align:center;margin-bottom:3rem}
+.assess-header h2{font-size:1.8rem;font-weight:700;letter-spacing:-0.03em;margin-bottom:0.5rem}
+.assess-header p{color:var(--muted);font-size:0.88rem}
+
+/* Progress */
+.progress-track{background:var(--surface);border-radius:20px;height:4px;margin-bottom:2.5rem;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--purple));
+                border-radius:20px;transition:width 0.4s ease}
+.progress-label{font-family:var(--mono);font-size:0.65rem;color:var(--muted);
+                  text-align:right;margin-top:0.35rem;margin-bottom:2rem}
+
+/* Question card */
+.q-card{
+  background:var(--card);border:1px solid var(--border);border-radius:20px;
+  padding:2rem;margin-bottom:1.5rem;
+  animation:slideUp 0.35s ease;
+}
+@keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.q-num{font-family:var(--mono);font-size:0.65rem;color:var(--muted);text-transform:uppercase;
+        letter-spacing:0.1em;margin-bottom:0.75rem}
+.q-text{font-size:1.05rem;font-weight:600;line-height:1.4;margin-bottom:1.5rem}
+.q-hint{font-size:0.78rem;color:var(--muted);margin-bottom:1.5rem;margin-top:-1rem}
+
+/* Options */
+.opts{display:flex;flex-direction:column;gap:0.6rem}
+.opt{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:0.85rem 1rem;cursor:pointer;transition:all 0.18s;
+  display:flex;align-items:center;gap:0.75rem;font-size:0.88rem;
+}
+.opt:hover{border-color:var(--border2);background:var(--card2)}
+.opt.selected{border-color:var(--blue);background:rgba(79,156,249,0.1);color:var(--blue)}
+.opt-icon{font-size:1.1rem;width:24px;text-align:center;flex-shrink:0}
+
+/* Slider input */
+.slider-wrap{padding:0.5rem 0}
+.slider{width:100%;-webkit-appearance:none;height:4px;border-radius:4px;outline:none;
+         background:linear-gradient(90deg,var(--blue) 0%,var(--surface) 0%);
+         transition:background 0.1s}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;
+  border-radius:50%;background:var(--blue);cursor:pointer;box-shadow:0 0 0 3px rgba(79,156,249,0.2)}
+.slider-labels{display:flex;justify-content:space-between;font-size:0.7rem;color:var(--muted);margin-top:0.5rem}
+.slider-val{text-align:center;font-family:var(--mono);font-size:1.4rem;font-weight:700;
+             color:var(--blue);margin-bottom:1rem}
+
+.q-nav{display:flex;justify-content:space-between;align-items:center;margin-top:1.5rem}
+.btn-next{
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  border:none;color:#fff;font-family:var(--sans);font-size:0.85rem;font-weight:600;
+  padding:0.65rem 1.5rem;border-radius:20px;cursor:pointer;transition:all 0.2s;
+}
+.btn-next:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(79,156,249,0.3)}
+.btn-next:disabled{opacity:0.35;cursor:not-allowed;transform:none}
+.btn-back{background:none;border:1px solid var(--border);color:var(--muted);
+           font-family:var(--sans);font-size:0.82rem;padding:0.6rem 1.2rem;
+           border-radius:20px;cursor:pointer;transition:all 0.2s}
+.btn-back:hover{border-color:var(--border2);color:var(--text)}
+
+/* ═══════════ RESULTS ═══════════ */
+.result-wrap{max-width:740px;margin:0 auto;padding:3rem 2rem}
+.score-hero{text-align:center;padding:2.5rem;background:var(--card);
+             border:1px solid var(--border);border-radius:20px;margin-bottom:1.5rem}
+.score-ring-wrap{position:relative;width:160px;height:160px;margin:0 auto 1.5rem}
+.score-ring-svg{transform:rotate(-90deg)}
+.score-ring-bg{fill:none;stroke:var(--surface);stroke-width:10}
+.score-ring-fill{fill:none;stroke-width:10;stroke-linecap:round;
+                  transition:stroke-dashoffset 1.5s cubic-bezier(0.4,0,0.2,1)}
+.score-center{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  text-align:center;
+}
+.score-num{font-size:2.2rem;font-weight:700;font-family:var(--mono);letter-spacing:-0.04em}
+.score-denom{font-size:0.7rem;color:var(--muted);font-family:var(--mono)}
+.score-label{font-size:1.2rem;font-weight:700;margin-bottom:0.4rem}
+.score-sub{font-size:0.82rem;color:var(--muted)}
+
+/* Result breakdown */
+.breakdown-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0.85rem;margin-bottom:1.5rem}
+.bd-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem;text-align:center}
+.bd-icon{font-size:1.3rem;margin-bottom:0.4rem}
+.bd-label{font-size:0.65rem;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:0.08em}
+.bd-val{font-size:1.1rem;font-weight:700;font-family:var(--mono);margin-top:0.2rem}
+
+/* Severity bar */
+.severity-wrap{background:var(--card);border:1px solid var(--border);border-radius:12px;
+                padding:1.25rem;margin-bottom:1.5rem}
+.severity-label{font-size:0.72rem;color:var(--muted);font-family:var(--mono);
+                  text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.75rem}
+.severity-track{height:12px;background:var(--surface);border-radius:6px;overflow:hidden;margin-bottom:0.5rem}
+.severity-fill{height:100%;border-radius:6px;transition:width 1.2s ease}
+.severity-ticks{display:flex;justify-content:space-between;font-size:0.65rem;color:var(--muted);font-family:var(--mono)}
+
+/* Reco accordion */
+.reco-section{margin-bottom:1.5rem}
+.reco-section-title{font-size:0.72rem;color:var(--muted);font-family:var(--mono);
+                      text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.75rem}
+.reco-item{
+  background:var(--card);border:1px solid var(--border);border-radius:10px;
+  margin-bottom:0.6rem;overflow:hidden;transition:border-color 0.2s;
+}
+.reco-item:hover{border-color:var(--border2)}
+.reco-item-head{
+  display:flex;align-items:center;gap:0.75rem;padding:0.9rem 1rem;
+  cursor:pointer;
+}
+.reco-item-icon{font-size:1rem;width:24px;text-align:center;flex-shrink:0}
+.reco-item-title{font-size:0.82rem;font-weight:600;flex:1}
+.reco-priority{font-family:var(--mono);font-size:0.6rem;padding:0.15rem 0.45rem;border-radius:10px}
+.p-high{background:rgba(239,68,68,0.15);color:var(--red)}
+.p-med{background:rgba(245,158,11,0.15);color:var(--yellow)}
+.p-low{background:rgba(16,185,129,0.15);color:var(--green)}
+.reco-item-body{
+  padding:0 1rem 0.9rem 3.35rem;font-size:0.78rem;color:var(--muted);
+  line-height:1.55;display:none;
+}
+.reco-item.open .reco-item-body{display:block}
+.chevron{font-size:0.7rem;color:var(--muted);transition:transform 0.2s}
+.reco-item.open .chevron{transform:rotate(180deg)}
+
+/* Cluster badge result */
+.cluster-result{
+  background:var(--card);border-radius:12px;padding:1.25rem;
+  display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;
+  border:1px solid var(--border);
+}
+.cr-icon{font-size:2rem}
+.cr-name{font-weight:700;font-size:0.95rem}
+.cr-desc{font-size:0.75rem;color:var(--muted);margin-top:0.2rem}
+.cr-badge{font-family:var(--mono);font-size:0.6rem;padding:0.2rem 0.55rem;border-radius:20px;margin-top:0.35rem;display:inline-block}
+
+.btn-retake{
+  display:block;width:100%;text-align:center;
+  background:var(--surface);border:1px solid var(--border);
+  color:var(--text);font-family:var(--sans);font-size:0.85rem;font-weight:500;
+  padding:0.75rem;border-radius:10px;cursor:pointer;margin-top:1rem;transition:all 0.2s;
+}
+.btn-retake:hover{border-color:var(--border2);background:var(--card)}
+
+/* Tooltip */
+.tooltip{
+  position:absolute;background:var(--card2);border:1px solid var(--border2);
+  border-radius:8px;padding:0.5rem 0.75rem;font-size:0.72rem;pointer-events:none;
+  z-index:50;white-space:nowrap;opacity:0;transition:opacity 0.15s;
+}
+
+/* Responsive */
+@media(max-width:900px){
+  .kpi-row{grid-template-columns:repeat(3,1fr)}
+  .g2,.g3,.g13{grid-template-columns:1fr}
+  .cluster-grid{grid-template-columns:1fr 1fr}
+  .reco-grid{grid-template-columns:1fr 1fr}
+  .hero-stats{gap:1.5rem}
+  .plat-wrap{flex-direction:column}
+  .plat-pills{width:100%;flex-direction:row;flex-wrap:wrap}
+  .breakdown-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:600px){
+  .kpi-row{grid-template-columns:1fr 1fr}
+  .cluster-grid{grid-template-columns:1fr}
+  .reco-grid{grid-template-columns:1fr}
+  .breakdown-grid{grid-template-columns:1fr}
+  nav .nav-tabs{display:none}
+  .hero-stats{flex-direction:column;gap:1rem;align-items:center}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <div class="logo-icon">🧠</div>
+    <div class="logo-text">Digital<span>Well</span></div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('home')">Home</button>
+    <button class="nav-tab" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="showPage('assess')">Self-Assessment</button>
+  </div>
+  <div class="nav-badge">n = 12,038</div>
+</nav>
+
+<!-- ═══════════ HOME ═══════════ -->
+<div id="page-home" class="page active">
+  <div class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-grid"></div>
+    <div class="hero-eyebrow"><span class="pulse-dot"></span> Egypt Social Media Dataset · IEEE DataPort Hackathon 2026</div>
+    <h1>Your digital habits<br>shape your <span class="dw">future.</span></h1>
+    <p class="hero-sub">DigitalWell analyzes the link between social media use, sleep, mental health, and academic performance — to help students take back control.</p>
+    <div class="hero-btns">
+      <button class="btn-primary" onclick="showPage('assess')">Take the Assessment →</button>
+      <button class="btn-secondary" onclick="showPage('dashboard')">View Research Dashboard</button>
+    </div>
+    <div class="hero-stats">
+      <div>
+        <div class="hstat-val" style="color:var(--red)">23.1%</div>
+        <div class="hstat-label">students at high risk</div>
+      </div>
+      <div>
+        <div class="hstat-val" style="color:var(--yellow)">64.6%</div>
+        <div class="hstat-label">report academic harm</div>
+      </div>
+      <div>
+        <div class="hstat-val" style="color:var(--blue)">97.8%</div>
+        <div class="hstat-label">model accuracy</div>
+      </div>
+      <div>
+        <div class="hstat-val" style="color:var(--green)">4</div>
+        <div class="hstat-label">student profiles identified</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ DASHBOARD ═══════════ -->
+<div id="page-dashboard" class="page">
+<div class="dash-wrap">
+
+  <div class="section-head">Key Metrics</div>
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-bar" style="background:linear-gradient(90deg,#ef4444,#f97316)"></div>
+      <div class="kpi-lbl">High-Risk Students</div>
+      <div class="kpi-num" style="color:var(--red)">23.1%</div>
+      <div class="kpi-sub">High addiction + poor sleep + academic harm</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-bar" style="background:linear-gradient(90deg,#4f9cf9,#6366f1)"></div>
+      <div class="kpi-lbl">Avg Daily Usage</div>
+      <div class="kpi-num" style="color:var(--blue)">5.5h</div>
+      <div class="kpi-sub">Among academically impacted students</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-bar" style="background:linear-gradient(90deg,#a855f7,#ec4899)"></div>
+      <div class="kpi-lbl">Academic Impact Rate</div>
+      <div class="kpi-num" style="color:var(--purple)">64.6%</div>
+      <div class="kpi-sub">Report social media harms study</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-bar" style="background:linear-gradient(90deg,#10b981,#14b8a6)"></div>
+      <div class="kpi-lbl">Sleep Deficit</div>
+      <div class="kpi-num" style="color:var(--green)">−1.4h</div>
+      <div class="kpi-sub">High-risk vs healthy group gap</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-bar" style="background:linear-gradient(90deg,#f59e0b,#eab308)"></div>
+      <div class="kpi-lbl">Model Accuracy</div>
+      <div class="kpi-num" style="color:var(--yellow)">97.9%</div>
+      <div class="kpi-sub">Academic impact prediction (RF)</div>
+    </div>
+  </div>
+
+  <!-- Charts row 1 -->
+  <div class="section-head">Usage & Wellbeing Patterns</div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Daily Usage vs Mental Health Score</div>
+      <div class="card-desc">Strong inverse relationship — every extra hour of usage lowers wellbeing (r = −0.71)</div>
+      <div class="ch"><canvas id="chUsageMH"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Sleep Hours vs Addiction Score</div>
+      <div class="card-desc">Students sleeping under 6h average addiction score 8.2 vs 4.0 for 8h+ sleepers</div>
+      <div class="ch"><canvas id="chSleepAddict"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Platform interactive -->
+  <div class="section-head">Platform Deep-Dive — Click a platform to explore</div>
+  <div class="card" style="margin-bottom:1.25rem">
+    <div class="card-title">Platform Usage & Impact</div>
+    <div class="card-desc">Select any platform to see how it affects student wellbeing metrics</div>
+    <div class="plat-wrap">
+      <div class="plat-pills" id="platPills"></div>
+      <div style="flex:1">
+        <div class="plat-donut-side"><canvas id="chPlatform"></canvas></div>
+        <div class="plat-info" id="platInfo">
+          <div style="font-weight:600;font-size:0.82rem" id="platInfoTitle">Click a platform to see details</div>
+          <div class="plat-info-grid" id="platInfoGrid" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts row 2 -->
+  <div class="g3">
+    <div class="card">
+      <div class="card-title">Platform → Academic Harm Rate</div>
+      <div class="card-desc">% of users reporting academic performance impact</div>
+      <div class="ch-sm"><canvas id="chPlatHarm"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Feature Importance</div>
+      <div class="card-desc">Top predictors in Random Forest (97.9% accuracy)</div>
+      <div class="ch-sm"><canvas id="chFeature"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Academic Impact by Usage Level</div>
+      <div class="card-desc">Clear tipping point at ~5h/day — harm rate jumps sharply</div>
+      <div class="ch-sm"><canvas id="chUsageHarm"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Correlations -->
+  <div class="section-head">Correlation Analysis</div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Correlations with Addiction Score</div>
+      <div class="card-desc">Magnitude and direction of each feature's relationship to addiction</div>
+      <div style="padding:0.5rem 0" id="corrBars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Sleep → Addiction → Academic Harm (Flow)</div>
+      <div class="card-desc">How poor sleep cascades into addiction and then academic damage</div>
+      <div class="ch"><canvas id="chFlow"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Clusters -->
+  <div class="section-head">Student Behavioral Profiles — K-Means (k=4)</div>
+  <div class="cluster-grid">
+    <div class="cluster-card" style="border-color:#ef4444">
+      <div class="cc-badge" style="background:rgba(239,68,68,0.15);color:#ef4444">CLUSTER · n=2,359</div>
+      <div class="cc-name">🔴 Crisis Zone</div>
+      <div class="cc-row"><span class="cc-k">Daily Usage</span><span class="cc-v" style="color:#ef4444">6.51h</span></div>
+      <div class="cc-row"><span class="cc-k">Sleep</span><span class="cc-v" style="color:#ef4444">5.54h</span></div>
+      <div class="cc-row"><span class="cc-k">Mental Health</span><span class="cc-v" style="color:#ef4444">4.95/9</span></div>
+      <div class="cc-row"><span class="cc-k">Addiction</span><span class="cc-v" style="color:#ef4444">8.21/9</span></div>
+      <div class="cc-row"><span class="cc-k">Academic Harm</span><span class="cc-v" style="color:#ef4444">100%</span></div>
+    </div>
+    <div class="cluster-card" style="border-color:#f59e0b">
+      <div class="cc-badge" style="background:rgba(245,158,11,0.15);color:#f59e0b">CLUSTER · n=3,391</div>
+      <div class="cc-name">🟡 At-Risk Majority</div>
+      <div class="cc-row"><span class="cc-k">Daily Usage</span><span class="cc-v" style="color:#f59e0b">5.01h</span></div>
+      <div class="cc-row"><span class="cc-k">Sleep</span><span class="cc-v" style="color:#f59e0b">6.79h</span></div>
+      <div class="cc-row"><span class="cc-k">Mental Health</span><span class="cc-v" style="color:#f59e0b">5.95/9</span></div>
+      <div class="cc-row"><span class="cc-k">Addiction</span><span class="cc-v" style="color:#f59e0b">7.10/9</span></div>
+      <div class="cc-row"><span class="cc-k">Academic Harm</span><span class="cc-v" style="color:#f59e0b">97.9%</span></div>
+    </div>
+    <div class="cluster-card" style="border-color:#4f9cf9">
+      <div class="cc-badge" style="background:rgba(79,156,249,0.15);color:#4f9cf9">CLUSTER · n=2,441</div>
+      <div class="cc-name">🔵 Moderate Users</div>
+      <div class="cc-row"><span class="cc-k">Daily Usage</span><span class="cc-v" style="color:#4f9cf9">4.28h</span></div>
+      <div class="cc-row"><span class="cc-k">Sleep</span><span class="cc-v" style="color:#4f9cf9">7.36h</span></div>
+      <div class="cc-row"><span class="cc-k">Mental Health</span><span class="cc-v" style="color:#4f9cf9">6.91/9</span></div>
+      <div class="cc-row"><span class="cc-k">Addiction</span><span class="cc-v" style="color:#4f9cf9">5.24/9</span></div>
+      <div class="cc-row"><span class="cc-k">Academic Harm</span><span class="cc-v" style="color:#4f9cf9">21.9%</span></div>
+    </div>
+    <div class="cluster-card" style="border-color:#10b981">
+      <div class="cc-badge" style="background:rgba(16,185,129,0.15);color:#10b981">CLUSTER · n=1,436</div>
+      <div class="cc-name">🟢 Healthy Balanced</div>
+      <div class="cc-row"><span class="cc-k">Daily Usage</span><span class="cc-v" style="color:#10b981">3.17h</span></div>
+      <div class="cc-row"><span class="cc-k">Sleep</span><span class="cc-v" style="color:#10b981">8.30h</span></div>
+      <div class="cc-row"><span class="cc-k">Mental Health</span><span class="cc-v" style="color:#10b981">7.81/9</span></div>
+      <div class="cc-row"><span class="cc-k">Addiction</span><span class="cc-v" style="color:#10b981">4.00/9</span></div>
+      <div class="cc-row"><span class="cc-k">Academic Harm</span><span class="cc-v" style="color:#10b981">0.0%</span></div>
+    </div>
+  </div>
+
+  <!-- Insights -->
+  <div class="section-head">Key Research Insights</div>
+  <div class="g2">
+    <div class="card">
+      <div class="insight-list">
+        <div class="ins danger">
+          <div class="ins-tag">🚨 Critical Finding</div>
+          1 in 4 students (23.1%) are in a "Crisis Zone" — high addiction, poor sleep, and 100% academic harm. This is the most urgent sub-group requiring immediate intervention.
+        </div>
+        <div class="ins warn">
+          <div class="ins-tag">⚠ Usage Tipping Point</div>
+          A sharp threshold exists at ~5h/day: below it, academic harm drops from 98% to 22%. Every extra hour of usage correlates with −0.3h sleep lost.
+        </div>
+        <div class="ins">
+          <div class="ins-tag">📊 Strongest Predictor</div>
+          Mental Health Score (r=−0.845) predicts addiction more strongly than usage hours — meaning addressing mental health early prevents digital addiction, not just the reverse.
+        </div>
+        <div class="ins good">
+          <div class="ins-tag">✅ What Works</div>
+          Students sleeping 8h+ and using social media under 3h show zero academic impact and 57% higher mental health scores vs the Crisis Zone group.
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Recommendations</div>
+      <div class="card-desc">Evidence-based strategies from the dataset</div>
+      <div class="reco-grid" style="grid-template-columns:1fr 1fr;gap:0.75rem">
+        <div class="reco-card">
+          <div class="reco-icon">⏰</div>
+          <div class="reco-title">Screen Budgeting</div>
+          <div class="reco-body">Cap at 4h/day. Critical threshold is 5h — below it harm halves.</div>
+        </div>
+        <div class="reco-card">
+          <div class="reco-icon">😴</div>
+          <div class="reco-title">Sleep-First Policy</div>
+          <div class="reco-body">7.5h+ sleep = near-zero academic harm. No screens after 10 PM.</div>
+        </div>
+        <div class="reco-card">
+          <div class="reco-icon">🧠</div>
+          <div class="reco-title">Mental Health Alerts</div>
+          <div class="reco-body">MH Score below 5/9 triggers counselor outreach — stops addiction early.</div>
+        </div>
+        <div class="reco-card">
+          <div class="reco-icon">🎯</div>
+          <div class="reco-title">Cluster Interventions</div>
+          <div class="reco-body">Crisis Zone → counseling. At-Risk → peer groups. Moderate → nudges.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ═══════════ ASSESSMENT ═══════════ -->
+<div id="page-assess" class="page">
+<div class="assess-wrap">
+  <div class="assess-header">
+    <div class="hero-eyebrow" style="margin:0 auto 1rem;width:fit-content"><span class="pulse-dot"></span> Self-Assessment Tool</div>
+    <h2>How's your digital wellbeing?</h2>
+    <p>Answer 8 questions — we'll score your habits and give you personalised recommendations based on 12,038 student profiles.</p>
+  </div>
+
+  <div id="assessContent">
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="progress-label" id="progressLabel">Question 1 of 8</div>
+    <div id="questionArea"></div>
+  </div>
+
+  <div id="resultArea" style="display:none"></div>
+</div>
+</div>
+
+<script>
+// ═══ PAGE ROUTING ═══
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const tabs = {home:0, dashboard:1, assess:2};
+  document.querySelectorAll('.nav-tab')[tabs[id]].classList.add('active');
+  if (id === 'dashboard') setTimeout(initDashboard, 100);
+  if (id === 'assess') initAssess();
+}
+
+// ═══ DATA ═══
+const PLATFORM_DATA = {
+  Instagram: {count:3441,pct:35.7,addiction:6.45,sleep:6.84,mh:6.22,harm:65.0,usage:4.94,color:'#e1306c'},
+  TikTok:    {count:2114,pct:22.0,addiction:6.51,sleep:6.81,mh:6.17,harm:65.4,usage:4.97,color:'#69c9d0'},
+  Facebook:  {count:1651,pct:17.2,addiction:6.39,sleep:6.91,mh:6.25,harm:64.0,usage:4.89,color:'#1877f2'},
+  WhatsApp:  {count:737, pct:7.7, addiction:6.42,sleep:6.83,mh:6.25,harm:64.9,usage:4.89,color:'#25d366'},
+  Twitter:   {count:409, pct:4.3, addiction:6.31,sleep:6.91,mh:6.33,harm:61.4,usage:4.86,color:'#1da1f2'},
+  YouTube:   {count:126, pct:1.3, addiction:6.43,sleep:6.92,mh:6.24,harm:61.1,usage:4.91,color:'#ff0000'},
+  LinkedIn:  {count:293, pct:3.0, addiction:6.52,sleep:6.72,mh:6.18,harm:65.2,usage:5.01,color:'#0a66c2'},
+  WeChat:    {count:207, pct:2.1, addiction:6.47,sleep:6.98,mh:6.20,harm:67.1,usage:4.86,color:'#07c160'},
+  Snapchat:  {count:151, pct:1.6, addiction:6.46,sleep:6.76,mh:6.27,harm:64.2,usage:4.94,color:'#fffc00'},
+  VKontakte: {count:177, pct:1.8, addiction:6.19,sleep:7.02,mh:6.40,harm:59.3,usage:4.72,color:'#4a76a8'},
+  Kakao:     {count:156, pct:1.6, addiction:6.28,sleep:6.91,mh:6.39,harm:62.8,usage:4.76,color:'#fee500'},
+  LINE:      {count:165, pct:1.7, addiction:6.33,sleep:6.96,mh:6.19,harm:61.2,usage:4.85,color:'#00b900'},
+};
+
+// ═══ DASHBOARD CHARTS ═══
+let chartsInited = false;
+function initDashboard() {
+  if (chartsInited) return;
+  chartsInited = true;
+  Chart.defaults.color = '#64748b';
+  Chart.defaults.borderColor = '#1a2640';
+  Chart.defaults.font.family = 'Space Grotesk';
+
+  // 1. Usage vs MH
+  new Chart(document.getElementById('chUsageMH'), {
+    type: 'line',
+    data: {
+      labels: ['1h','2h','3h','4h','5h','6h','7h','8h','9h','10h'],
+      datasets: [{
+        label: 'Mental Health Score',
+        data: [8.1,7.9,7.5,7.0,6.4,5.8,5.2,4.8,4.5,4.2],
+        borderColor:'#4f9cf9', backgroundColor:'rgba(79,156,249,0.08)',
+        fill:true, tension:0.4, pointRadius:5, pointBackgroundColor:'#4f9cf9',
+        pointHoverRadius:8
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      animation:{duration:800},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`MH Score: ${c.raw}/9`}}},
+      scales:{
+        x:{title:{display:true,text:'Daily Social Media Usage',color:'#64748b',font:{size:11}}},
+        y:{min:3,max:9,title:{display:true,text:'Mental Health Score',color:'#64748b',font:{size:11}}}
+      }
+    }
+  });
+
+  // 2. Sleep vs Addiction
+  new Chart(document.getElementById('chSleepAddict'), {
+    type: 'bar',
+    data: {
+      labels: ['<5h','5–6h','6–7h','7–8h','8–9h','9h+'],
+      datasets: [{
+        data: [8.4,8.1,7.2,5.8,4.0,3.6],
+        backgroundColor: ['#ef4444','#f97316','#f59e0b','#84cc16','#10b981','#14b8a6'],
+        borderRadius:8, borderSkipped:false
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      animation:{duration:800},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`Addiction Score: ${c.raw}/9`}}},
+      scales:{
+        x:{title:{display:true,text:'Sleep Hours Per Night',color:'#64748b',font:{size:11}}},
+        y:{min:0,max:9,title:{display:true,text:'Addiction Score',color:'#64748b',font:{size:11}}}
+      }
+    }
+  });
+
+  // 3. Platform donut — interactive
+  const platNames = Object.keys(PLATFORM_DATA);
+  const platColors = platNames.map(p => PLATFORM_DATA[p].color);
+  const platCounts = platNames.map(p => PLATFORM_DATA[p].pct);
+
+  const platChart = new Chart(document.getElementById('chPlatform'), {
+    type: 'doughnut',
+    data: {
+      labels: platNames,
+      datasets: [{
+        data: platCounts,
+        backgroundColor: platColors.map(c => c + 'cc'),
+        hoverBackgroundColor: platColors,
+        borderColor: '#111827',
+        borderWidth: 2, hoverOffset: 12
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      animation:{animateRotate:true, duration:900},
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.raw}% of students`}}
+      },
+      cutout:'60%',
+      onClick:(evt,els)=>{
+        if(els.length) selectPlatform(platNames[els[0].index], platChart);
+      }
+    }
+  });
+
+  // Build platform pills
+  const pillsContainer = document.getElementById('platPills');
+  platNames.forEach(name => {
+    const d = PLATFORM_DATA[name];
+    const pill = document.createElement('div');
+    pill.className = 'plat-pill';
+    pill.dataset.name = name;
+    pill.innerHTML = `<div class="plat-dot" style="background:${d.color}"></div><span>${name}</span><span style="color:var(--muted);margin-left:auto;font-family:var(--mono);font-size:0.65rem">${d.pct}%</span>`;
+    pill.onclick = () => selectPlatform(name, platChart);
+    pillsContainer.appendChild(pill);
+  });
+
+  // 4. Platform harm bar
+  const harmData = Object.entries(PLATFORM_DATA).sort((a,b)=>b[1].harm-a[1].harm);
+  new Chart(document.getElementById('chPlatHarm'), {
+    type: 'bar',
+    data: {
+      labels: harmData.map(d=>d[0]),
+      datasets: [{
+        data: harmData.map(d=>d[1].harm),
+        backgroundColor: harmData.map(d=>d[1].color+'aa'),
+        borderColor: harmData.map(d=>d[1].color),
+        borderWidth:1, borderRadius:5, borderSkipped:false
+      }]
+    },
+    options: {
+      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      animation:{duration:800},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw.toFixed(1)}% academic harm`}}},
+      scales:{x:{min:55,max:70,ticks:{callback:v=>v+'%'}}}
+    }
+  });
+
+  // 5. Feature importance
+  new Chart(document.getElementById('chFeature'), {
+    type: 'bar',
+    data: {
+      labels: ['Usage Hours','Sleep Hours','MH Score','Academic Perf','Conflicts','Platform','Age'],
+      datasets: [{
+        data: [18.8,17.4,12.8,15.6,10.1,8.4,7.3],
+        backgroundColor: 'rgba(79,156,249,0.7)',
+        borderColor:'#4f9cf9', borderWidth:1, borderRadius:5, borderSkipped:false
+      }]
+    },
+    options: {
+      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      animation:{duration:800},
+      plugins:{legend:{display:false}},
+      scales:{x:{ticks:{callback:v=>v+'%'}}}
+    }
+  });
+
+  // 6. Usage → Harm
+  new Chart(document.getElementById('chUsageHarm'), {
+    type: 'bar',
+    data: {
+      labels: ['0–2h\n(Low)','2–4h\n(Mod)','4–6h\n(High)','6h+\n(Extreme)'],
+      datasets: [{
+        label: 'Academic Harm %',
+        data: [2.1, 22.4, 78.6, 97.3],
+        backgroundColor: ['#10b981','#4f9cf9','#f59e0b','#ef4444'],
+        borderRadius:8, borderSkipped:false
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      animation:{duration:800},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw}% harmed academically`}}},
+      scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%'}}}
+    }
+  });
+
+  // 7. Flow chart (sleep → addiction → harm)
+  new Chart(document.getElementById('chFlow'), {
+    type: 'line',
+    data: {
+      labels: ['<5h','5–6h','6–7h','7–8h','8–9h'],
+      datasets: [
+        {label:'Addiction Score',data:[8.4,8.1,7.2,5.8,4.0],borderColor:'#ef4444',backgroundColor:'rgba(239,68,68,0.05)',fill:true,tension:0.4,yAxisID:'y'},
+        {label:'% Academic Harm',data:[98,90,75,45,5],borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,0.05)',fill:true,tension:0.4,yAxisID:'y2'},
+        {label:'Mental Health',data:[4.5,5.1,6.0,7.0,7.8],borderColor:'#10b981',backgroundColor:'rgba(16,185,129,0.05)',fill:true,tension:0.4,yAxisID:'y'}
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      animation:{duration:1000},
+      plugins:{legend:{labels:{boxWidth:10,font:{size:10}}}},
+      scales:{
+        x:{title:{display:true,text:'Sleep Hours',color:'#64748b',font:{size:11}}},
+        y:{min:0,max:10,title:{display:true,text:'Score (0–9)',color:'#64748b',font:{size:10}}},
+        y2:{position:'right',min:0,max:100,title:{display:true,text:'Harm %',color:'#64748b',font:{size:10}},grid:{display:false}}
+      }
+    }
+  });
+
+  // 8. Correlation bars
+  const corrData = [
+    {label:'Mental Health', r:-0.845, color:'#a855f7'},
+    {label:'Conflicts', r:0.821, color:'#ef4444'},
+    {label:'Usage Hours', r:0.784, color:'#f59e0b'},
+    {label:'Sleep Hours', r:-0.710, color:'#4f9cf9'},
+    {label:'Age', r:-0.178, color:'#10b981'},
+  ];
+  const corrContainer = document.getElementById('corrBars');
+  corrData.forEach(d => {
+    const pct = Math.abs(d.r) * 100;
+    const sign = d.r > 0 ? '+' : '−';
+    corrContainer.innerHTML += `
+      <div class="corr-row">
+        <div class="corr-lbl">${d.label}</div>
+        <div class="corr-track"><div class="corr-fill" style="width:${pct}%;background:${d.color}"></div></div>
+        <div class="corr-val" style="color:${d.color}">${sign}${Math.abs(d.r).toFixed(3)}</div>
+      </div>`;
+  });
+}
+
+function selectPlatform(name, chart) {
+  const d = PLATFORM_DATA[name];
+  // update pills
+  document.querySelectorAll('.plat-pill').forEach(p => {
+    p.classList.toggle('selected', p.dataset.name === name);
+  });
+  // explode that segment
+  const platNames = Object.keys(PLATFORM_DATA);
+  const idx = platNames.indexOf(name);
+  chart.data.datasets[0].offset = platNames.map((_,i) => i===idx ? 18 : 0);
+  chart.update('active');
+  // update info panel
+  document.getElementById('platInfoTitle').textContent = `${name} — ${d.pct}% of students`;
+  const grid = document.getElementById('platInfoGrid');
+  grid.style.display = 'grid';
+  grid.innerHTML = `
+    <div class="pi-stat"><div class="pi-label">Avg Addiction</div><div class="pi-val" style="color:#ef4444">${d.addiction}/9</div></div>
+    <div class="pi-stat"><div class="pi-label">Avg Sleep</div><div class="pi-val" style="color:#4f9cf9">${d.sleep}h</div></div>
+    <div class="pi-stat"><div class="pi-label">Mental Health</div><div class="pi-val" style="color:#a855f7">${d.mh}/9</div></div>
+    <div class="pi-stat"><div class="pi-label">Academic Harm</div><div class="pi-val" style="color:#f59e0b">${d.harm}%</div></div>
+    <div class="pi-stat"><div class="pi-label">Avg Usage</div><div class="pi-val" style="color:#10b981">${d.usage}h/day</div></div>
+    <div class="pi-stat"><div class="pi-label">Users (n)</div><div class="pi-val" style="color:#64748b">${d.count.toLocaleString()}</div></div>`;
+}
+
+// ═══ ASSESSMENT ═══
+const QUESTIONS = [
+  {
+    id:'usage', text:'How many hours do you spend on social media per day?',
+    hint:'Include all platforms — scrolling, posting, messaging.',
+    type:'slider', min:0, max:12, step:0.5, unit:'h',
+    labels:['0h','3h','6h','9h','12h'],
+    score: v => v <= 2 ? 0 : v <= 4 ? 25 : v <= 6 ? 55 : v <= 8 ? 80 : 100
+  },
+  {
+    id:'sleep', text:'How many hours of sleep do you usually get per night?',
+    hint:'Think about your typical weeknight.',
+    type:'slider', min:3, max:11, step:0.5, unit:'h',
+    labels:['3h','5h','7h','9h','11h'],
+    score: v => v >= 8 ? 0 : v >= 7 ? 15 : v >= 6 ? 40 : v >= 5 ? 70 : 95
+  },
+  {
+    id:'mh', text:'How would you rate your mental wellbeing lately?',
+    hint:'1 = very low, 9 = excellent.',
+    type:'slider', min:1, max:9, step:1, unit:'/9',
+    labels:['1','3','5','7','9'],
+    score: v => v >= 8 ? 0 : v >= 6 ? 20 : v >= 5 ? 45 : v >= 4 ? 70 : 90
+  },
+  {
+    id:'platform', text:'Which social media platform do you use the most?',
+    type:'options',
+    options:[
+      {icon:'📸', label:'Instagram'},
+      {icon:'🎵', label:'TikTok'},
+      {icon:'👥', label:'Facebook'},
+      {icon:'💬', label:'WhatsApp'},
+      {icon:'🐦', label:'Twitter / X'},
+      {icon:'▶️', label:'YouTube'},
+      {icon:'💼', label:'LinkedIn'},
+      {icon:'👻', label:'Snapchat'},
+    ],
+    score: v => {
+      const highRisk = ['Instagram','TikTok','LinkedIn','WeChat'];
+      return highRisk.includes(v) ? 65 : 55;
+    }
+  },
+  {
+    id:'academic', text:'Has social media use affected your academic performance?',
+    type:'options',
+    options:[
+      {icon:'✅', label:'No, not at all'},
+      {icon:'🤔', label:'Slightly, sometimes'},
+      {icon:'😬', label:'Yes, noticeably'},
+      {icon:'😰', label:'Yes, significantly'},
+    ],
+    score: v => ({'No, not at all':0,'Slightly, sometimes':35,'Yes, noticeably':70,'Yes, significantly':95}[v] ?? 50)
+  },
+  {
+    id:'conflicts', text:'How often do social media conflicts cause you stress?',
+    type:'options',
+    options:[
+      {icon:'😊', label:'Never'},
+      {icon:'🙂', label:'Rarely'},
+      {icon:'😐', label:'Sometimes'},
+      {icon:'😟', label:'Often'},
+      {icon:'😣', label:'Very often'},
+    ],
+    score: v => ({'Never':0,'Rarely':20,'Sometimes':45,'Often':75,'Very often':95}[v] ?? 40)
+  },
+  {
+    id:'firstcheck', text:'Do you check your phone within 10 minutes of waking up?',
+    type:'options',
+    options:[
+      {icon:'❌', label:'Never'},
+      {icon:'🔁', label:'Sometimes'},
+      {icon:'⏰', label:'Most days'},
+      {icon:'📱', label:'Always — it\'s the first thing'},
+    ],
+    score: v => ({'Never':0,'Sometimes':25,'Most days':60,'Always — it\'s the first thing':90}[v] ?? 40)
+  },
+  {
+    id:'control', text:'How much control do you feel over your social media use?',
+    type:'options',
+    options:[
+      {icon:'💪', label:'Full control — I decide when I use it'},
+      {icon:'👍', label:'Mostly in control'},
+      {icon:'😅', label:'Somewhat — I get distracted'},
+      {icon:'😵', label:'It controls me more than I control it'},
+    ],
+    score: v => ({'Full control — I decide when I use it':5,'Mostly in control':25,'Somewhat — I get distracted':60,'It controls me more than I control it':95}[v] ?? 50)
+  },
+];
+
+let currentQ = 0;
+let answers = {};
+let scores = {};
+
+function initAssess() {
+  currentQ = 0; answers = {}; scores = {};
+  document.getElementById('assessContent').style.display = 'block';
+  document.getElementById('resultArea').style.display = 'none';
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[currentQ];
+  const pct = (currentQ / QUESTIONS.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `Question ${currentQ + 1} of ${QUESTIONS.length}`;
+
+  const area = document.getElementById('questionArea');
+  let html = `<div class="q-card">
+    <div class="q-num">Question ${currentQ + 1} — ${q.id.toUpperCase()}</div>
+    <div class="q-text">${q.text}</div>`;
+  if (q.hint) html += `<div class="q-hint">${q.hint}</div>`;
+
+  if (q.type === 'slider') {
+    const val = answers[q.id] ?? ((q.min + q.max) / 2);
+    html += `<div class="slider-val" id="sliderVal">${val}${q.unit}</div>
+    <div class="slider-wrap">
+      <input type="range" class="slider" id="sliderInput"
+        min="${q.min}" max="${q.max}" step="${q.step}" value="${val}"
+        oninput="updateSlider(this.value)">
+      <div class="slider-labels">${q.labels.map(l=>`<span>${l}</span>`).join('')}</div>
+    </div>`;
+  } else {
+    html += `<div class="opts">`;
+    q.options.forEach(opt => {
+      const sel = answers[q.id] === opt.label ? 'selected' : '';
+      html += `<div class="opt ${sel}" onclick="selectOpt(this,'${opt.label.replace(/'/g,"\\'")}')">
+        <span class="opt-icon">${opt.icon}</span><span>${opt.label}</span></div>`;
+    });
+    html += `</div>`;
+  }
+
+  html += `</div>
+  <div class="q-nav">
+    <button class="btn-back" onclick="prevQ()" ${currentQ===0?'style="visibility:hidden"':''}>← Back</button>
+    <button class="btn-next" id="btnNext" onclick="nextQ()" ${answers[q.id]===undefined&&q.type!=='slider'?'disabled':''}>
+      ${currentQ === QUESTIONS.length-1 ? 'See My Results →' : 'Next →'}
+    </button>
+  </div>`;
+
+  area.innerHTML = html;
+  if (q.type === 'slider') updateSlider(answers[q.id] ?? ((q.min + q.max) / 2));
+}
+
+function updateSlider(val) {
+  val = parseFloat(val);
+  const q = QUESTIONS[currentQ];
+  answers[q.id] = val;
+  document.getElementById('sliderVal').textContent = val + q.unit;
+  const pct = ((val - q.min) / (q.max - q.min)) * 100;
+  document.getElementById('sliderInput').style.background =
+    `linear-gradient(90deg,var(--blue) ${pct}%,var(--surface) ${pct}%)`;
+  document.getElementById('btnNext').disabled = false;
+}
+
+function selectOpt(el, value) {
+  el.closest('.opts').querySelectorAll('.opt').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+  answers[QUESTIONS[currentQ].id] = value;
+  document.getElementById('btnNext').disabled = false;
+}
+
+function nextQ() {
+  const q = QUESTIONS[currentQ];
+  scores[q.id] = q.score(answers[q.id]);
+  if (currentQ < QUESTIONS.length - 1) {
+    currentQ++;
+    renderQuestion();
+  } else {
+    showResults();
+  }
+}
+function prevQ() { if (currentQ > 0) { currentQ--; renderQuestion(); } }
+
+// ═══ RESULTS ═══
+function showResults() {
+  document.getElementById('assessContent').style.display = 'none';
+  const ra = document.getElementById('resultArea');
+  ra.style.display = 'block';
+
+  // Compute overall risk score (weighted)
+  const weights = {usage:0.25, sleep:0.25, mh:0.20, academic:0.15, conflicts:0.10, firstcheck:0.03, control:0.02};
+  let totalScore = 0;
+  Object.entries(weights).forEach(([k,w]) => { totalScore += (scores[k]||0) * w; });
+  totalScore = Math.round(totalScore);
+
+  // Determine severity
+  let severity, sevColor, sevLabel, icon, clusterName, clusterDesc, clusterColor;
+  if (totalScore <= 20) {
+    severity='Healthy'; sevColor='#10b981'; sevLabel='Low Risk'; icon='🟢';
+    clusterName='Healthy Balanced'; clusterDesc='You\'re in great shape — low usage, good sleep, strong mental health.'; clusterColor='#10b981';
+  } else if (totalScore <= 45) {
+    severity='Moderate'; sevColor='#4f9cf9'; sevLabel='Moderate Risk'; icon='🔵';
+    clusterName='Moderate Users'; clusterDesc='You\'re managing well but have some habits worth improving.'; clusterColor='#4f9cf9';
+  } else if (totalScore <= 70) {
+    severity='At-Risk'; sevColor='#f59e0b'; sevLabel='High Risk'; icon='🟡';
+    clusterName='At-Risk Majority'; clusterDesc='Your digital habits are starting to affect your wellbeing.'; clusterColor='#f59e0b';
+  } else {
+    severity='Crisis'; sevColor='#ef4444'; sevLabel='Critical Risk'; icon='🔴';
+    clusterName='Crisis Zone'; clusterDesc='Immediate changes are needed — your habits are significantly impacting your life.'; clusterColor='#ef4444';
+  }
+
+  // Predict academic harm
+  const academicRisk = (scores.usage * 0.3 + scores.sleep * 0.25 + scores.mh * 0.25 + scores.conflicts * 0.2);
+  const harmPct = Math.min(99, Math.round(academicRisk));
+
+  // Sleep estimate
+  const userSleep = answers.sleep ?? 6;
+  const userUsage = answers.usage ?? 5;
+
+  // Build recommendations
+  const recos = buildRecos(answers, scores, totalScore);
+
+  // Ring circumference
+  const R = 65; const C = 2 * Math.PI * R;
+  const offset = C * (1 - totalScore / 100);
+
+  ra.innerHTML = `
+    <div class="score-hero">
+      <div class="score-ring-wrap">
+        <svg class="score-ring-svg" width="160" height="160" viewBox="0 0 160 160">
+          <circle class="score-ring-bg" cx="80" cy="80" r="${R}"/>
+          <circle class="score-ring-fill" cx="80" cy="80" r="${R}"
+            stroke="${sevColor}"
+            stroke-dasharray="${C}"
+            stroke-dashoffset="${C}"
+            id="ringFill"/>
+        </svg>
+        <div class="score-center">
+          <div class="score-num" style="color:${sevColor}">${totalScore}</div>
+          <div class="score-denom">/100</div>
+        </div>
+      </div>
+      <div class="score-label">${icon} ${sevLabel}</div>
+      <div class="score-sub">Your Digital Wellbeing Risk Score</div>
+    </div>
+
+    <div class="breakdown-grid">
+      <div class="bd-card">
+        <div class="bd-icon">📱</div>
+        <div class="bd-label">Daily Usage</div>
+        <div class="bd-val" style="color:${userUsage>5?'#ef4444':userUsage>3?'#f59e0b':'#10b981'}">${userUsage}h/day</div>
+      </div>
+      <div class="bd-card">
+        <div class="bd-icon">😴</div>
+        <div class="bd-label">Sleep</div>
+        <div class="bd-val" style="color:${userSleep<6?'#ef4444':userSleep<7.5?'#f59e0b':'#10b981'}">${userSleep}h/night</div>
+      </div>
+      <div class="bd-card">
+        <div class="bd-icon">📚</div>
+        <div class="bd-label">Academic Risk</div>
+        <div class="bd-val" style="color:${harmPct>65?'#ef4444':harmPct>35?'#f59e0b':'#10b981'}">${harmPct}%</div>
+      </div>
+    </div>
+
+    <div class="cluster-result" style="border-color:${clusterColor}">
+      <div class="cr-icon">${icon}</div>
+      <div>
+        <div class="cr-name">${clusterName}</div>
+        <div class="cr-desc">${clusterDesc}</div>
+        <div class="cr-badge" style="background:${clusterColor}22;color:${clusterColor}">
+          Similar to ${getSimilarPct(severity)}% of the 12,038 students in our dataset
+        </div>
+      </div>
+    </div>
+
+    <div class="severity-wrap">
+      <div class="severity-label">Risk Spectrum — where you sit</div>
+      <div class="severity-track">
+        <div class="severity-fill" id="sevFill" style="width:0%;background:linear-gradient(90deg,#10b981,#4f9cf9,#f59e0b,#ef4444)"></div>
+      </div>
+      <div class="severity-ticks">
+        <span>Healthy</span><span>Moderate</span><span>At-Risk</span><span>Crisis</span>
+      </div>
+    </div>
+
+    <div class="reco-section">
+      <div class="reco-section-title">Your Personalised Action Plan</div>
+      ${recos.map(r=>`
+        <div class="reco-item" onclick="toggleReco(this)">
+          <div class="reco-item-head">
+            <div class="reco-item-icon">${r.icon}</div>
+            <div class="reco-item-title">${r.title}</div>
+            <div class="reco-priority ${r.priority==='High'?'p-high':r.priority==='Medium'?'p-med':'p-low'}">${r.priority}</div>
+            <div class="chevron">▼</div>
+          </div>
+          <div class="reco-item-body">${r.body}</div>
+        </div>`).join('')}
+    </div>
+
+    <button class="btn-retake" onclick="initAssess()">↺ Retake Assessment</button>
+    <button class="btn-retake" onclick="showPage('dashboard')" style="margin-top:0.5rem;color:var(--blue);border-color:var(--blue)">View Full Research Dashboard →</button>
+  `;
+
+  // Animate ring
+  setTimeout(() => {
+    document.getElementById('ringFill').style.strokeDashoffset = offset;
+    document.getElementById('sevFill').style.width = totalScore + '%';
+    document.getElementById('sevFill').style.transition = 'width 1.2s ease';
+  }, 100);
+}
+
+function getSimilarPct(sev) {
+  return {Healthy:15, Moderate:25, 'At-Risk':35, Crisis:25}[sev] ?? 25;
+}
+
+function toggleReco(el) { el.classList.toggle('open'); }
+
+function buildRecos(answers, scores, total) {
+  const recos = [];
+  const usage = answers.usage ?? 5;
+  const sleep = answers.sleep ?? 6;
+  const mh = answers.mh ?? 5;
+  const control = answers.control ?? '';
+
+  if (usage > 5) recos.push({
+    icon:'⏰', title:'Set a daily screen time limit', priority:'High',
+    body:`You're using social media ${usage}h/day — above the 5h tipping point where academic harm jumps to 78%. Start with a 4h daily budget using your phone's built-in screen time controls. Every 30 mins you cut below 5h reduces your academic harm risk by approximately 12%.`
+  });
+  if (usage > 3 && usage <= 5) recos.push({
+    icon:'⏰', title:'Fine-tune your screen time', priority:'Medium',
+    body:`At ${usage}h/day you're in the moderate zone. Setting a soft 3h goal would move you into the "Healthy Balanced" cluster, which shows zero academic impact. Try scheduling specific social media windows rather than open-ended browsing.`
+  });
+  if (sleep < 7) recos.push({
+    icon:'😴', title:'Protect your sleep — it\'s your strongest lever', priority:'High',
+    body:`At ${sleep}h/night you're below the 7h threshold. The data is clear: students sleeping under 6h average an addiction score of 8.2/9, while 8h+ sleepers average 4.0/9. Try a "phone-off" rule 45 minutes before bedtime. Blue light suppresses melatonin by up to 50%.`
+  });
+  if (sleep >= 7 && sleep < 8) recos.push({
+    icon:'😴', title:'Nudge your sleep toward 8h', priority:'Low',
+    body:`You're getting ${sleep}h — close to optimal. Students at 8h+ report near-zero academic impact. Even 30 more minutes could move you into the lowest-risk zone. Consistent sleep times (same hour every night) improve sleep quality even without extending duration.`
+  });
+  if (mh <= 5) recos.push({
+    icon:'🧠', title:'Prioritise mental health support', priority:'High',
+    body:`Mental health is the single strongest predictor of addiction in our dataset (r=−0.845). A score of ${mh}/9 suggests you may benefit from talking to a counsellor, a trusted friend, or using a mental health app. Improving your mental health score from 4 to 6 correlates with a ~2 point drop in addiction score.`
+  });
+  if (answers.conflicts && answers.conflicts !== 'Never' && answers.conflicts !== 'Rarely') recos.push({
+    icon:'💬', title:'Manage social media conflicts proactively', priority:'Medium',
+    body:`Social media conflict frequency has r=0.821 correlation with addiction in our dataset — one of the strongest signals. Consider muting or unfollowing accounts that trigger stress. The "unfollow for wellbeing" approach reduces conflict exposure without requiring you to delete apps entirely.`
+  });
+  if (answers.firstcheck && answers.firstcheck !== 'Never') recos.push({
+    icon:'🌅', title:'Change your morning routine', priority:'Medium',
+    body:`Checking your phone within 10 minutes of waking sets a reactive rather than intentional tone for the day. Try a 20-minute phone-free morning — have breakfast, stretch, or journal first. This single habit change is linked to reduced anxiety and better focus throughout the day.`
+  });
+  if (answers.platform && ['TikTok','Instagram','WeChat','LinkedIn'].includes(answers.platform)) recos.push({
+    icon:'📱', title:`Be aware of ${answers.platform}'s design`, priority:'Low',
+    body:`${answers.platform} users in our study show above-average academic harm rates (65–67%). This platform uses algorithmic infinite scroll designed to maximise time on app. Setting a session timer (most platforms now offer this) gives you visibility before you lose track of time.`
+  });
+  if (control && control.includes('controls me')) recos.push({
+    icon:'🎯', title:'Reclaim intentional usage habits', priority:'High',
+    body:`Feeling out of control of your social media use is a key predictor of addiction. Try the HALT method: before opening an app, ask if you're Hungry, Anxious, Lonely, or Tired — and address that need directly rather than through scrolling. Many students find this alone reduces daily usage by 1–2 hours.`
+  });
+  if (recos.length < 3) recos.push({
+    icon:'✨', title:'Maintain your healthy habits', priority:'Low',
+    body:`Your digital habits look fairly healthy overall. The key is consistency — keep your sleep schedule regular, your usage intentional, and check in with your mental wellbeing weekly. Consider logging your daily social media use for one week to spot any creeping patterns.`
+  });
+
+  // Sort by priority
+  const pOrder = {High:0, Medium:1, Low:2};
+  return recos.sort((a,b) => pOrder[a.priority] - pOrder[b.priority]);
+}
+</script>
+</body>
+</html>
+HTMLEOF

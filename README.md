@@ -4,7 +4,7 @@
 
 DigitalWell analyzes the relationship between social media usage, sleep, mental health, and academic performance across 12,038 student profiles — and turns those findings into an interactive dashboard, a live conversational AI wellbeing check-in, a personal habit diary, and a simulated real-time risk monitor.
 
-🔗 **Live demo:** _add your Render URL here once deployed_
+🔗 **Live demo:** https://digitalwell.onrender.com/
 
 ---
 

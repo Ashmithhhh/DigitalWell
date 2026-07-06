@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DigitalWell — Student Wellbeing Analytics</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap');
+
+:root {
+  --bg:#faf7f2; --surface:#f3ede3; --card:#ffffff; --card2:#fdf9f4;
+  --border:#e8dfd0; --border2:#d4c9b5;
+  --ink:#1a1410; --ink2:#3d3429; --muted:#8c7d6e; --dim:#b5a898;
+  --accent:#c17a3a; --accent2:#8b4513; --accent-light:#fdf0e0;
+  --blue:#3b6fb5; --green:#2d7a4f; --red:#b54040; --yellow:#c17a3a;
+  --purple:#6b4fa0;
+  --mono:'JetBrains Mono',monospace; --sans:'Inter',sans-serif;
+  --display:'Playfair Display',serif;
+  --radius:12px; --shadow:0 2px 12px rgba(90,60,20,0.08);
+  --nav-bg:rgba(250,247,242,0.92);
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  --bg:#15110d; --surface:#1d1812; --card:#231d16; --card2:#2a231a;
+  --border:#352c20; --border2:#473c2c;
+  --ink:#f3ede3; --ink2:#d9cfbd; --muted:#a89a83; --dim:#6b5d49;
+  --accent:#e0954f; --accent2:#f0ad6e; --accent-light:#3a2a18;
+  --blue:#6c9ce0; --green:#5cae84; --red:#e07a7a; --yellow:#e0954f;
+  --purple:#a187d4;
+  --shadow:0 2px 16px rgba(0,0,0,0.35);
+  --nav-bg:rgba(21,17,13,0.92);
+  color-scheme: dark;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);min-height:100vh;overflow-x:hidden;transition:background 0.3s ease,color 0.3s ease}
+
+/* Custom scrollbar */
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+*{scrollbar-width:thin;scrollbar-color:var(--border2) var(--surface)}
+
+/* Theme toggle button */
+.theme-toggle{
+  width:34px;height:34px;border-radius:50%;border:1px solid var(--border);
+  background:var(--surface);cursor:pointer;display:flex;align-items:center;
+  justify-content:center;font-size:15px;transition:all 0.2s;flex-shrink:0;
+}
+.theme-toggle:hover{border-color:var(--accent);transform:rotate(15deg)}
+
+/* Scroll-reveal animation */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity 0.6s ease,transform 0.6s ease}
+.reveal.in-view{opacity:1;transform:translateY(0)}
+
+/* Card hover lift (applies to all cards/kpis/cluster cards) */
+.card,.kpi,.cluster-card,.entry-card,.trend-card,.reco-card{
+  transition:transform 0.25s cubic-bezier(.2,.8,.2,1),box-shadow 0.25s ease,border-color 0.2s ease;
+}
+.card:hover,.kpi:hover,.cluster-card:hover,.entry-card:hover,.trend-card:hover{
+  transform:translateY(-4px);box-shadow:0 12px 28px rgba(90,60,20,0.14);
+}
+html[data-theme="dark"] .card:hover,html[data-theme="dark"] .kpi:hover,
+html[data-theme="dark"] .cluster-card:hover,html[data-theme="dark"] .entry-card:hover,
+html[data-theme="dark"] .trend-card:hover{box-shadow:0 12px 30px rgba(0,0,0,0.45)}
+
+/* Sticky dashboard quick-nav */
+.dash-quicknav{
+  position:sticky;top:58px;z-index:50;display:flex;gap:0.4rem;
+  background:rgba(250,247,242,0.92);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);padding:0.7rem 2rem;
+  overflow-x:auto;white-space:nowrap;
+}
+html[data-theme="dark"] .dash-quicknav{background:rgba(21,17,13,0.92)}
+.dqn-link{
+  font-family:var(--mono);font-size:0.68rem;color:var(--muted);
+  padding:0.35rem 0.8rem;border-radius:16px;cursor:pointer;
+  border:1px solid transparent;transition:all 0.2s;flex-shrink:0;
+}
+.dqn-link:hover{color:var(--ink);background:var(--surface)}
+.dqn-link.active{color:var(--accent);background:var(--accent-light);border-color:rgba(193,122,58,0.25)}
+
+/* Diary heatmap */
+.heatmap-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:1.25rem;margin-bottom:1.5rem;box-shadow:var(--shadow)}
+.heatmap-title{font-size:0.82rem;font-weight:600;margin-bottom:0.2rem}
+.heatmap-sub{font-size:0.7rem;color:var(--muted);margin-bottom:1rem}
+.heatmap-grid{display:grid;grid-template-columns:repeat(14,1fr);gap:4px}
+.heatmap-cell{aspect-ratio:1;border-radius:3px;background:var(--surface);
+  border:1px solid var(--border);cursor:default;position:relative;transition:transform 0.15s}
+.heatmap-cell:hover{transform:scale(1.25);z-index:2}
+.heatmap-legend{display:flex;align-items:center;gap:0.4rem;margin-top:0.85rem;
+  font-size:0.65rem;color:var(--muted);font-family:var(--mono)}
+.heatmap-legend-cell{width:11px;height:11px;border-radius:2px}
+
+/* Mood sparkline */
+.sparkline-wrap{display:flex;align-items:center;gap:0.5rem;margin-bottom:0.5rem}
+.sparkline-svg{flex-shrink:0}
+
+/* Count-up shimmer placeholder */
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.skeleton{background:linear-gradient(90deg,var(--surface) 25%,var(--border) 50%,var(--surface) 75%);
+  background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:8px}
+
+/* LIVE MONITOR */
+#page-monitor{background:var(--bg)}
+.mon-wrap{max-width:1400px;margin:0 auto;padding:2rem 2rem 4rem}
+.mon-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem}
+.mon-title{font-family:var(--display);font-size:1.6rem;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:0.6rem}
+.live-dot{width:9px;height:9px;background:var(--red);border-radius:50%;animation:livepulse 1.5s infinite}
+@keyframes livepulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(181,64,64,0.5)}50%{opacity:0.6;box-shadow:0 0 0 6px rgba(181,64,64,0)}}
+.mon-sub{font-size:0.8rem;color:var(--muted);margin-top:0.3rem}
+.mon-controls{display:flex;gap:0.5rem;align-items:center}
+.mon-filter{background:var(--card);border:1px solid var(--border);border-radius:16px;
+  padding:0.4rem 0.9rem;font-size:0.72rem;font-family:var(--mono);cursor:pointer;transition:all 0.2s;color:var(--muted)}
+.mon-filter:hover{border-color:var(--border2)}
+.mon-filter.active{background:var(--accent-light);border-color:var(--accent);color:var(--accent)}
+
+.mon-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem}
+.mon-stat{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:1.1rem 1.2rem;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.mon-stat-lbl{font-family:var(--mono);font-size:0.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.4rem}
+.mon-stat-val{font-size:1.6rem;font-weight:700;font-family:var(--mono);transition:color 0.3s}
+
+.mon-layout{display:grid;grid-template-columns:1fr 320px;gap:1.25rem}
+.mon-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0.85rem;align-content:start}
+.mon-card{background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:1rem;box-shadow:var(--shadow);transition:all 0.35s ease;position:relative;overflow:hidden}
+.mon-card.flash{animation:cardflash 1s ease}
+@keyframes cardflash{0%{box-shadow:0 0 0 0 rgba(181,64,64,0.6)}70%{box-shadow:0 0 0 10px rgba(181,64,64,0)}100%{box-shadow:0 0 0 0 rgba(181,64,64,0)}}
+.mon-card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.6rem}
+.mon-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0;background:var(--surface)}
+.mon-name{font-size:0.78rem;font-weight:600;color:var(--ink);margin-top:0.4rem}
+.mon-id{font-family:var(--mono);font-size:0.6rem;color:var(--dim)}
+.mon-badge{font-family:var(--mono);font-size:0.58rem;padding:0.15rem 0.45rem;border-radius:10px;flex-shrink:0}
+.mon-metrics{display:flex;gap:0.6rem;margin-top:0.6rem;font-size:0.66rem;color:var(--muted)}
+.mon-metric span{display:block;font-family:var(--mono);font-weight:700;font-size:0.82rem;transition:color 0.3s}
+.mon-score-row{display:flex;align-items:center;gap:0.5rem;margin-top:0.65rem}
+.mon-score-track{flex:1;height:5px;background:var(--surface);border-radius:3px;overflow:hidden}
+.mon-score-fill{height:100%;border-radius:3px;transition:width 0.6s ease,background 0.6s ease}
+.mon-score-num{font-family:var(--mono);font-size:0.72rem;font-weight:700;width:26px;text-align:right;transition:color 0.3s}
+.mon-trend{font-size:0.6rem;font-family:var(--mono)}
+
+.mon-feed{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:1.1rem;max-height:640px;overflow-y:auto;position:sticky;top:80px}
+.mon-feed-title{font-size:0.82rem;font-weight:600;margin-bottom:0.2rem;display:flex;align-items:center;gap:0.4rem}
+.mon-feed-sub{font-size:0.68rem;color:var(--muted);margin-bottom:1rem}
+.feed-item{display:flex;gap:0.6rem;padding:0.6rem 0;border-bottom:1px solid var(--border);animation:feedIn 0.4s ease}
+@keyframes feedIn{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}
+.feed-item:last-child{border-bottom:none}
+.feed-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:0.35rem}
+.feed-text{font-size:0.74rem;line-height:1.45;color:var(--ink2)}
+.feed-text b{color:var(--ink)}
+.feed-time{font-family:var(--mono);font-size:0.6rem;color:var(--dim);margin-top:0.15rem}
+
+.mon-disclaimer{background:var(--accent-light);border:1px solid rgba(193,122,58,0.25);
+  border-radius:10px;padding:0.7rem 1rem;font-size:0.72rem;color:var(--ink2);margin-bottom:1.25rem;
+  display:flex;gap:0.5rem;align-items:flex-start}
+
+@media(max-width:1100px){
+  .mon-layout{grid-template-columns:1fr}
+  .mon-feed{position:static;max-height:400px}
+  .mon-grid{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:700px){
+  .mon-stats{grid-template-columns:1fr 1fr}
+  .mon-grid{grid-template-columns:1fr 1fr}
+}
+
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;
+    background:var(--nav-bg);backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 2rem;height:58px}
+.nav-logo{display:flex;align-items:center;gap:0.6rem}
+.logo-icon{width:28px;height:28px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+           border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.logo-text{font-weight:700;font-size:1rem;letter-spacing:-0.02em;color:var(--ink)}
+.logo-text span{color:var(--accent)}
+.nav-tabs{display:flex;gap:0.25rem}
+.nav-tab{background:none;border:none;color:var(--muted);font-family:var(--sans);
+          font-size:0.8rem;padding:0.4rem 0.9rem;border-radius:20px;cursor:pointer;transition:all 0.2s}
+.nav-tab:hover{color:var(--ink);background:var(--surface)}
+.nav-tab.active{color:var(--accent);background:rgba(193,122,58,0.1)}
+.nav-badge{background:var(--accent);color:#fff;font-size:0.65rem;font-family:var(--mono);
+           padding:0.2rem 0.6rem;border-radius:20px;font-weight:600}
+
+/* PAGES */
+.page{display:none;padding-top:58px;min-height:100vh}
+.page.active{display:block}
+
+/* HERO */
+.hero{min-height:calc(100vh - 58px);display:flex;flex-direction:column;
+      align-items:center;justify-content:center;text-align:center;
+      padding:3rem 2rem;position:relative;overflow:hidden;}
+.hero-lines{position:absolute;inset:0;opacity:0.4;
+  background-image:repeating-linear-gradient(0deg,transparent,transparent 47px,var(--border) 47px,var(--border) 48px),
+                   repeating-linear-gradient(90deg,transparent,transparent 47px,var(--border) 47px,var(--border) 48px);}
+.hero-glow{position:absolute;width:600px;height:600px;border-radius:50%;
+           background:radial-gradient(circle,rgba(193,122,58,0.1) 0%,transparent 70%);
+           top:50%;left:50%;transform:translate(-50%,-50%);}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:0.5rem;
+  background:var(--accent-light);border:1px solid rgba(193,122,58,0.3);
+  border-radius:20px;padding:0.3rem 1rem;
+  font-family:var(--mono);font-size:0.7rem;color:var(--accent);
+  margin-bottom:1.5rem;position:relative;z-index:1;}
+.pulse-dot{width:6px;height:6px;background:var(--green);border-radius:50%;animation:pd 2s infinite}
+@keyframes pd{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+.hero h1{font-family:var(--display);font-size:clamp(2.8rem,6vw,5rem);font-weight:600;
+  letter-spacing:-0.02em;line-height:1.1;position:relative;z-index:1;margin-bottom:1.25rem;color:var(--ink)}
+.hero h1 em{font-style:italic;color:var(--accent)}
+.hero-sub{font-size:1rem;color:var(--muted);max-width:500px;line-height:1.6;
+  position:relative;z-index:1;margin-bottom:2.5rem;}
+.hero-btns{display:flex;gap:1rem;justify-content:center;position:relative;z-index:1;flex-wrap:wrap}
+.btn-primary{background:var(--accent);border:none;color:#fff;font-family:var(--sans);
+  font-size:0.9rem;font-weight:600;padding:0.75rem 1.75rem;border-radius:30px;cursor:pointer;
+  transition:all 0.25s;box-shadow:0 4px 20px rgba(193,122,58,0.35);}
+.btn-primary:hover{background:var(--accent2);transform:translateY(-2px)}
+.btn-secondary{background:var(--card);border:1px solid var(--border);color:var(--ink);
+  font-family:var(--sans);font-size:0.9rem;font-weight:500;
+  padding:0.75rem 1.75rem;border-radius:30px;cursor:pointer;transition:all 0.25s;}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.hero-stats{display:flex;gap:3rem;position:relative;z-index:1;margin-top:3rem;
+  border-top:1px solid var(--border);padding-top:2rem;}
+.hstat-val{font-size:2rem;font-weight:700;letter-spacing:-0.03em;font-family:var(--mono)}
+.hstat-label{font-size:0.72rem;color:var(--muted);margin-top:0.2rem}
+
+/* DASHBOARD */
+.dash-wrap{max-width:1400px;margin:0 auto;padding:2rem 2rem 4rem}
+.section-head{font-family:var(--mono);font-size:0.65rem;color:var(--muted);
+  letter-spacing:0.15em;text-transform:uppercase;
+  display:flex;align-items:center;gap:0.75rem;margin:2rem 0 1rem;}
+.section-head::after{content:'';flex:1;height:1px;background:var(--border)}
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:1rem;margin-bottom:2rem}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:1.25rem 1rem;position:relative;overflow:hidden;cursor:default;
+  transition:border-color 0.2s,transform 0.2s;box-shadow:var(--shadow);}
+.kpi:hover{border-color:var(--border2);transform:translateY(-1px)}
+.kpi-bar{position:absolute;top:0;left:0;right:0;height:3px}
+.kpi-lbl{font-family:var(--mono);font-size:0.6rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.5rem}
+.kpi-num{font-size:1.75rem;font-weight:700;letter-spacing:-0.03em;line-height:1}
+.kpi-sub{font-size:0.7rem;color:var(--muted);margin-top:0.35rem}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.25rem;margin-bottom:1.25rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:1.4rem;box-shadow:var(--shadow);}
+.card-title{font-size:0.85rem;font-weight:600;margin-bottom:0.25rem;color:var(--ink)}
+.card-desc{font-size:0.72rem;color:var(--muted);margin-bottom:1.1rem}
+.ch{position:relative;height:210px}
+.ch-sm{position:relative;height:175px}
+
+/* Platform */
+.plat-wrap{display:flex;gap:1.5rem;align-items:flex-start}
+.plat-donut-side{flex:1;position:relative;height:220px}
+.plat-pills{display:flex;flex-direction:column;gap:0.45rem;width:160px;padding-top:0.25rem}
+.plat-pill{display:flex;align-items:center;gap:0.5rem;padding:0.45rem 0.7rem;
+  border-radius:8px;cursor:pointer;transition:all 0.18s;
+  border:1px solid transparent;font-size:0.75rem;background:var(--surface);}
+.plat-pill:hover{border-color:var(--border2)}
+.plat-pill.selected{border-color:var(--accent);background:var(--accent-light)}
+.plat-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.plat-info{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:0.85rem;margin-top:0.75rem;font-size:0.75rem;}
+.plat-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-top:0.5rem}
+.pi-stat{background:var(--card);border-radius:6px;padding:0.5rem 0.6rem}
+.pi-label{font-size:0.62rem;color:var(--muted);text-transform:uppercase;font-family:var(--mono)}
+.pi-val{font-size:0.95rem;font-weight:700;font-family:var(--mono);margin-top:0.15rem}
+.cluster-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.25rem}
+.cluster-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:1.15rem;transition:all 0.2s;cursor:default;box-shadow:var(--shadow);}
+.cluster-card:hover{transform:translateY(-2px)}
+.cc-badge{display:inline-block;padding:0.2rem 0.55rem;border-radius:20px;
+           font-family:var(--mono);font-size:0.6rem;margin-bottom:0.6rem}
+.cc-name{font-weight:700;font-size:0.88rem;margin-bottom:0.75rem}
+.cc-row{display:flex;justify-content:space-between;font-size:0.72rem;
+         padding:0.28rem 0;border-bottom:1px solid var(--border)}
+.cc-row:last-child{border-bottom:none}
+.cc-k{color:var(--muted)}.cc-v{font-family:var(--mono);font-weight:600}
+.insight-list{display:flex;flex-direction:column;gap:0.7rem}
+.ins{background:var(--surface);border-left:3px solid var(--blue);
+  border-radius:0 8px 8px 0;padding:0.8rem 1rem;font-size:0.8rem;line-height:1.55;}
+.ins.warn{border-color:var(--yellow)}.ins.danger{border-color:var(--red)}.ins.good{border-color:var(--green)}
+.ins-tag{font-family:var(--mono);font-size:0.6rem;color:var(--muted);text-transform:uppercase;margin-bottom:0.25rem}
+.reco-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.reco-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem}
+.reco-icon{font-size:1.4rem;margin-bottom:0.6rem}
+.reco-title{font-size:0.82rem;font-weight:600;margin-bottom:0.4rem;color:var(--ink)}
+.reco-body{font-size:0.75rem;color:var(--muted);line-height:1.5}
+.corr-bar-wrap{display:flex;flex-direction:column;gap:0.55rem}
+.corr-row{display:flex;align-items:center;gap:0.75rem;font-size:0.75rem}
+.corr-lbl{width:160px;color:var(--muted);flex-shrink:0}
+.corr-track{flex:1;height:8px;background:var(--surface);border-radius:4px;overflow:hidden}
+.corr-fill{height:100%;border-radius:4px;transition:width 1s ease}
+.corr-val{font-family:var(--mono);font-size:0.7rem;width:45px;text-align:right;flex-shrink:0}
+
+/* DIARY PAGE */
+#page-diary{background:var(--bg)}
+.diary-wrap{max-width:820px;margin:0 auto;padding:2rem 2rem 4rem}
+.diary-header{text-align:center;margin-bottom:2.5rem}
+.diary-header h2{font-family:var(--display);font-size:2rem;color:var(--ink);margin-bottom:0.4rem}
+.diary-header p{color:var(--muted);font-size:0.88rem}
+.diary-entry-form{background:var(--card);border:1px solid var(--border);border-radius:16px;
+  padding:2rem;margin-bottom:2rem;box-shadow:var(--shadow);}
+.diary-date-row{display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;
+  font-family:var(--mono);font-size:0.75rem;color:var(--muted);}
+.diary-date-badge{background:var(--accent);color:#fff;padding:0.25rem 0.75rem;
+  border-radius:20px;font-size:0.65rem;font-weight:600;}
+.diary-field{margin-bottom:1.2rem}
+.diary-label{font-size:0.72rem;font-weight:600;color:var(--muted);text-transform:uppercase;
+  font-family:var(--mono);letter-spacing:0.08em;margin-bottom:0.4rem;display:block}
+.diary-input{width:100%;background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;padding:0.7rem 0.9rem;font-family:var(--sans);font-size:0.88rem;
+  color:var(--ink);transition:border-color 0.2s;outline:none}
+.diary-input:focus{border-color:var(--accent)}
+.diary-textarea{width:100%;background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;padding:0.7rem 0.9rem;font-family:var(--sans);font-size:0.88rem;
+  color:var(--ink);resize:vertical;min-height:90px;outline:none;transition:border-color 0.2s}
+.diary-textarea:focus{border-color:var(--accent)}
+.diary-sliders{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.2rem}
+.diary-slider-item{background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:0.85rem}
+.diary-slider-label{font-size:0.7rem;color:var(--muted);font-family:var(--mono);
+  text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.3rem}
+.diary-slider-val{font-family:var(--mono);font-size:1.1rem;font-weight:700;color:var(--accent);margin-bottom:0.5rem}
+.diary-slider{width:100%;-webkit-appearance:none;height:4px;border-radius:4px;outline:none;
+  background:var(--border);cursor:pointer}
+.diary-slider::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;
+  border-radius:50%;background:var(--accent);cursor:pointer}
+.diary-moods{display:flex;gap:0.5rem;flex-wrap:wrap}
+.diary-mood{background:var(--surface);border:1px solid var(--border);border-radius:20px;
+  padding:0.4rem 0.9rem;font-size:0.82rem;cursor:pointer;transition:all 0.18s}
+.diary-mood:hover{border-color:var(--accent)}
+.diary-mood.selected{background:var(--accent-light);border-color:var(--accent);color:var(--accent)}
+.diary-save-btn{background:var(--accent);color:#fff;border:none;font-family:var(--sans);
+  font-size:0.88rem;font-weight:600;padding:0.7rem 1.75rem;border-radius:30px;
+  cursor:pointer;transition:all 0.2s;box-shadow:0 4px 15px rgba(193,122,58,0.3)}
+.diary-save-btn:hover{background:var(--accent2);transform:translateY(-1px)}
+
+/* Diary entries list */
+.diary-entries-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+.diary-entries-head h3{font-family:var(--display);font-size:1.1rem}
+.diary-entries-head span{font-size:0.72rem;color:var(--muted);font-family:var(--mono)}
+.entry-card{background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:1.25rem;margin-bottom:1rem;box-shadow:var(--shadow);transition:all 0.2s;position:relative}
+.entry-card:hover{border-color:var(--border2)}
+.entry-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.75rem}
+.entry-date{font-family:var(--mono);font-size:0.68rem;color:var(--muted)}
+.entry-mood-badge{font-size:0.75rem;padding:0.2rem 0.6rem;background:var(--accent-light);
+  border:1px solid rgba(193,122,58,0.25);border-radius:20px;color:var(--accent)}
+.entry-stats{display:flex;gap:1.25rem;margin-bottom:0.75rem}
+.entry-stat{font-size:0.72rem;color:var(--muted)}
+.entry-stat span{font-family:var(--mono);font-weight:600;color:var(--ink)}
+.entry-note{font-size:0.82rem;color:var(--ink2);line-height:1.55;
+  padding-top:0.75rem;border-top:1px solid var(--border)}
+.entry-delete{position:absolute;top:0.75rem;right:0.75rem;background:none;border:none;
+  color:var(--dim);font-size:0.75rem;cursor:pointer;padding:0.2rem 0.4rem;border-radius:4px}
+.entry-delete:hover{color:var(--red);background:rgba(181,64,64,0.08)}
+.trend-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin-bottom:1.5rem}
+.trend-card{background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:1rem;text-align:center;box-shadow:var(--shadow)}
+.trend-val{font-family:var(--mono);font-size:1.4rem;font-weight:700}
+.trend-label{font-size:0.65rem;color:var(--muted);font-family:var(--mono);text-transform:uppercase;margin-top:0.2rem}
+.streak-badge{display:inline-flex;align-items:center;gap:0.4rem;background:var(--accent-light);
+  border:1px solid rgba(193,122,58,0.3);border-radius:20px;padding:0.3rem 0.85rem;
+  font-size:0.75rem;color:var(--accent);font-weight:600;margin-bottom:1.25rem}
+
+/* ASSESSMENT */
+#page-assess{background:var(--bg)}
+
+/* CHAT INTERFACE */
+.chat-wrap{max-width:680px;margin:0 auto;padding:2rem 1.5rem 3rem;display:flex;flex-direction:column;min-height:calc(100vh - 58px)}
+.chat-header{text-align:center;margin-bottom:1.5rem}
+.chat-header h2{font-family:var(--display);font-size:1.7rem;font-weight:600;letter-spacing:-0.02em;margin-bottom:0.4rem;color:var(--ink)}
+.chat-header p{color:var(--muted);font-size:0.85rem}
+.chat-window{flex:1;background:var(--card);border:1px solid var(--border);border-radius:20px;
+  box-shadow:var(--shadow);padding:1.5rem;margin-bottom:1rem;min-height:420px;max-height:60vh;
+  overflow-y:auto;display:flex;flex-direction:column;gap:1rem;scroll-behavior:smooth}
+.chat-window::-webkit-scrollbar{width:6px}
+.chat-window::-webkit-scrollbar-thumb{background:var(--border2);border-radius:6px}
+.msg-row{display:flex;gap:0.65rem;align-items:flex-end;animation:msgIn 0.3s ease}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.msg-row.user{flex-direction:row-reverse}
+.msg-avatar{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;
+  align-items:center;justify-content:center;font-size:14px}
+.msg-avatar.ai{background:var(--accent);color:#fff}
+.msg-avatar.user{background:var(--surface);border:1px solid var(--border)}
+.msg-bubble{max-width:76%;padding:0.7rem 1rem;border-radius:16px;font-size:0.86rem;line-height:1.55;white-space:pre-wrap}
+.msg-row.ai .msg-bubble{background:var(--surface);border:1px solid var(--border);border-bottom-left-radius:4px;color:var(--ink2)}
+.msg-row.user .msg-bubble{background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.msg-row.ai .msg-bubble a{color:var(--accent)}
+.typing-row{display:flex;gap:0.65rem;align-items:flex-end}
+.typing-bubble{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  border-bottom-left-radius:4px;padding:0.8rem 1.1rem;display:flex;gap:4px}
+.typing-bubble span{width:6px;height:6px;border-radius:50%;background:var(--dim);animation:dot 1.2s infinite}
+.typing-bubble span:nth-child(2){animation-delay:0.2s}
+.typing-bubble span:nth-child(3){animation-delay:0.4s}
+.chat-input-row{display:flex;gap:0.6rem;align-items:center}
+.chat-input{flex:1;background:var(--card);border:1px solid var(--border);border-radius:24px;
+  padding:0.8rem 1.25rem;font-family:var(--sans);font-size:0.88rem;color:var(--ink);
+  outline:none;transition:border-color 0.2s;box-shadow:var(--shadow)}
+.chat-input:focus{border-color:var(--accent)}
+.chat-input:disabled{opacity:0.5}
+.chat-send{width:42px;height:42px;border-radius:50%;background:var(--accent);border:none;
+  color:#fff;font-size:1.1rem;cursor:pointer;flex-shrink:0;transition:all 0.2s;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 4px 15px rgba(193,122,58,0.3)}
+.chat-send:hover{background:var(--accent2);transform:translateY(-1px)}
+.chat-send:disabled{opacity:0.4;cursor:not-allowed;transform:none}
+.chat-footer{text-align:center;font-size:0.68rem;color:var(--dim);font-family:var(--mono);margin-top:0.75rem}
+.chat-quickreplies{display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.5rem;padding-left:2.4rem}
+.qr-chip{background:var(--card);border:1px solid var(--border);border-radius:16px;
+  padding:0.4rem 0.85rem;font-size:0.78rem;cursor:pointer;transition:all 0.18s;color:var(--ink2)}
+.qr-chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light)}
+
+.assess-wrap{max-width:680px;margin:0 auto;padding:3rem 2rem}
+.assess-header{text-align:center;margin-bottom:3rem}
+.assess-header h2{font-family:var(--display);font-size:1.8rem;font-weight:600;
+  letter-spacing:-0.02em;margin-bottom:0.5rem;color:var(--ink)}
+.assess-header p{color:var(--muted);font-size:0.88rem}
+.progress-track{background:var(--surface);border-radius:20px;height:4px;margin-bottom:2.5rem;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--purple));
+                border-radius:20px;transition:width 0.4s ease}
+.progress-label{font-family:var(--mono);font-size:0.65rem;color:var(--muted);
+                  text-align:right;margin-top:0.35rem;margin-bottom:2rem}
+.q-card{background:var(--card);border:1px solid var(--border);border-radius:20px;
+  padding:2rem;margin-bottom:1.5rem;animation:slideUp 0.35s ease;box-shadow:var(--shadow);}
+@keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.q-num{font-family:var(--mono);font-size:0.65rem;color:var(--muted);text-transform:uppercase;
+        letter-spacing:0.1em;margin-bottom:0.75rem}
+.q-text{font-size:1.05rem;font-weight:600;line-height:1.4;margin-bottom:1.5rem;color:var(--ink)}
+.q-hint{font-size:0.78rem;color:var(--muted);margin-bottom:1.5rem;margin-top:-1rem}
+.opts{display:flex;flex-direction:column;gap:0.6rem}
+.opt{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:0.85rem 1rem;cursor:pointer;transition:all 0.18s;
+  display:flex;align-items:center;gap:0.75rem;font-size:0.88rem;}
+.opt:hover{border-color:var(--border2)}
+.opt.selected{border-color:var(--accent);background:var(--accent-light);color:var(--accent)}
+.opt-icon{font-size:1.1rem;width:24px;text-align:center;flex-shrink:0}
+.slider-wrap{padding:0.5rem 0}
+.slider{width:100%;-webkit-appearance:none;height:4px;border-radius:4px;outline:none;
+         background:var(--border);transition:background 0.1s}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;
+  border-radius:50%;background:var(--accent);cursor:pointer;
+  box-shadow:0 0 0 3px rgba(193,122,58,0.2)}
+.slider-labels{display:flex;justify-content:space-between;font-size:0.7rem;color:var(--muted);margin-top:0.5rem}
+.slider-val{text-align:center;font-family:var(--mono);font-size:1.4rem;font-weight:700;
+             color:var(--accent);margin-bottom:1rem}
+.q-nav{display:flex;justify-content:space-between;align-items:center;margin-top:1.5rem}
+.btn-next{background:var(--accent);border:none;color:#fff;font-family:var(--sans);
+  font-size:0.85rem;font-weight:600;padding:0.65rem 1.5rem;border-radius:20px;
+  cursor:pointer;transition:all 0.2s;}
+.btn-next:hover{background:var(--accent2);transform:translateY(-1px)}
+.btn-next:disabled{opacity:0.35;cursor:not-allowed;transform:none}
+.btn-back{background:none;border:1px solid var(--border);color:var(--muted);
+           font-family:var(--sans);font-size:0.82rem;padding:0.6rem 1.2rem;
+           border-radius:20px;cursor:pointer;transition:all 0.2s}
+.btn-back:hover{border-color:var(--border2);color:var(--ink)}
+
+/* RESULTS */
+.result-wrap{max-width:740px;margin:0 auto;padding:3rem 2rem}
+.score-hero{text-align:center;padding:2.5rem;background:var(--card);
+             border:1px solid var(--border);border-radius:20px;margin-bottom:1.5rem;box-shadow:var(--shadow)}
+.score-ring-wrap{position:relative;width:160px;height:160px;margin:0 auto 1.5rem}
+.score-ring-svg{transform:rotate(-90deg)}
+.score-ring-bg{fill:none;stroke:var(--surface);stroke-width:10}
+.score-ring-fill{fill:none;stroke-width:10;stroke-linecap:round;
+                  transition:stroke-dashoffset 1.5s cubic-bezier(0.4,0,0.2,1)}
+.score-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.score-num{font-size:2.2rem;font-weight:700;font-family:var(--mono);letter-spacing:-0.04em}
+.score-denom{font-size:0.7rem;color:var(--muted);font-family:var(--mono)}
+.score-label{font-size:1.2rem;font-weight:700;margin-bottom:0.4rem}
+.score-sub{font-size:0.82rem;color:var(--muted)}
+.breakdown-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0.85rem;margin-bottom:1.5rem}
+.bd-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem;
+  text-align:center;box-shadow:var(--shadow)}
+.bd-icon{font-size:1.3rem;margin-bottom:0.4rem}
+.bd-label{font-size:0.65rem;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:0.08em}
+.bd-val{font-size:1.1rem;font-weight:700;font-family:var(--mono);margin-top:0.2rem}
+.severity-wrap{background:var(--card);border:1px solid var(--border);border-radius:12px;
+                padding:1.25rem;margin-bottom:1.5rem;box-shadow:var(--shadow)}
+.severity-label{font-size:0.72rem;color:var(--muted);font-family:var(--mono);
+                  text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.75rem}
+.severity-track{height:12px;background:var(--surface);border-radius:6px;overflow:hidden;margin-bottom:0.5rem}
+.severity-fill{height:100%;border-radius:6px;transition:width 1.2s ease}
+.severity-ticks{display:flex;justify-content:space-between;font-size:0.65rem;color:var(--muted);font-family:var(--mono)}
+.reco-section{margin-bottom:1.5rem}
+.reco-section-title{font-size:0.72rem;color:var(--muted);font-family:var(--mono);
+                      text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.75rem}
+.reco-item{background:var(--card);border:1px solid var(--border);border-radius:10px;
+  margin-bottom:0.6rem;overflow:hidden;transition:border-color 0.2s;box-shadow:var(--shadow);}
+.reco-item:hover{border-color:var(--border2)}
+.reco-item-head{display:flex;align-items:center;gap:0.75rem;padding:0.9rem 1rem;cursor:pointer}
+.reco-item-icon{font-size:1rem;width:24px;text-align:center;flex-shrink:0}
+.reco-item-title{font-size:0.82rem;font-weight:600;flex:1;color:var(--ink)}
+.reco-priority{font-family:var(--mono);font-size:0.6rem;padding:0.15rem 0.45rem;border-radius:10px}
+.p-high{background:rgba(181,64,64,0.12);color:var(--red)}
+.p-med{background:rgba(193,122,58,0.12);color:var(--yellow)}
+.p-low{background:rgba(45,122,79,0.12);color:var(--green)}
+.reco-item-body{padding:0 1rem 0.9rem 3.35rem;font-size:0.78rem;color:var(--muted);
+  line-height:1.55;display:none;}
+.reco-item.open .reco-item-body{display:block}
+.chevron{font-size:0.7rem;color:var(--muted);transition:transform 0.2s}
+.reco-item.open .chevron{transform:rotate(180deg)}
+.cluster-result{background:var(--card);border-radius:12px;padding:1.25rem;
+  display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;
+  border:1px solid var(--border);box-shadow:var(--shadow);}
+.cr-icon{font-size:2rem}
+.cr-name{font-weight:700;font-size:0.95rem}
+.cr-desc{font-size:0.75rem;color:var(--muted);margin-top:0.2rem}
+.cr-badge{font-family:var(--mono);font-size:0.6rem;padding:0.2rem 0.55rem;border-radius:20px;margin-top:0.35rem;display:inline-block}
+
+/* AI Response box */
+.ai-box{background:linear-gradient(135deg,var(--accent-light),#fff);
+  border:1px solid rgba(193,122,58,0.25);border-radius:16px;
+  padding:1.5rem;margin-bottom:1.5rem;position:relative;box-shadow:var(--shadow)}
+.ai-box-header{display:flex;align-items:center;gap:0.6rem;margin-bottom:1rem}
+.ai-box-icon{width:28px;height:28px;background:var(--accent);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.ai-box-title{font-weight:600;font-size:0.88rem;color:var(--ink)}
+.ai-box-sub{font-size:0.68rem;color:var(--muted);font-family:var(--mono)}
+.ai-box-body{font-size:0.85rem;color:var(--ink2);line-height:1.7;white-space:pre-wrap}
+.ai-loading{display:flex;align-items:center;gap:0.5rem;font-size:0.82rem;color:var(--muted)}
+.ai-dots span{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);
+  animation:dot 1.2s infinite;margin:0 1px}
+.ai-dots span:nth-child(2){animation-delay:0.2s}
+.ai-dots span:nth-child(3){animation-delay:0.4s}
+@keyframes dot{0%,80%,100%{transform:scale(0.6);opacity:0.4}40%{transform:scale(1);opacity:1}}
+
+.btn-retake{display:block;width:100%;text-align:center;
+  background:var(--surface);border:1px solid var(--border);
+  color:var(--ink);font-family:var(--sans);font-size:0.85rem;font-weight:500;
+  padding:0.75rem;border-radius:10px;cursor:pointer;margin-top:1rem;transition:all 0.2s;}
+.btn-retake:hover{border-color:var(--accent);color:var(--accent)}
+.empty-diary{text-align:center;padding:3rem;color:var(--muted);font-size:0.88rem}
+.empty-diary .empty-icon{font-size:2.5rem;margin-bottom:0.75rem}
+
+@media(max-width:900px){
+  .kpi-row{grid-template-columns:repeat(3,1fr)}
+  .g2,.g3{grid-template-columns:1fr}
+  .cluster-grid{grid-template-columns:1fr 1fr}
+  .hero-stats{gap:1.5rem}
+  .plat-wrap{flex-direction:column}
+  .plat-pills{width:100%;flex-direction:row;flex-wrap:wrap}
+  .breakdown-grid{grid-template-columns:1fr 1fr}
+  .diary-sliders{grid-template-columns:1fr}
+  .trend-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:600px){
+  .kpi-row{grid-template-columns:1fr 1fr}
+  .cluster-grid{grid-template-columns:1fr}
+  .breakdown-grid{grid-template-columns:1fr}
+  nav .nav-tabs{display:none}
+  .hero-stats{flex-direction:column;gap:1rem;align-items:center}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">
+    <div class="logo-icon">📖</div>
+    <div class="logo-text">Digital<span>Well</span></div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('home')">Home</button>
+    <button class="nav-tab" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="showPage('monitor')">Live Monitor</button>
+    <button class="nav-tab" onclick="showPage('diary')">My Diary</button>
+    <button class="nav-tab" onclick="showPage('assess')">Assessment</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:0.75rem">
+    <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle dark mode">☀️</button>
+    <div class="nav-badge">n = 12,038</div>
+  </div>
+</nav>
+
+<!-- HOME -->
+<div id="page-home" class="page active">
+  <div class="hero">
+    <div class="hero-lines"></div>
+    <div class="hero-glow"></div>
+    <div class="hero-eyebrow"><span class="pulse-dot"></span> Egypt Social Media Dataset · IEEE DataPort Hackathon 2026</div>
+    <h1>Your digital habits<br>shape your <em>future.</em></h1>
+    <p class="hero-sub">DigitalWell analyzes the link between social media use, sleep, mental health, and academic performance — to help students take back control.</p>
+    <div class="hero-btns">
+      <button class="btn-primary" onclick="showPage('assess')">Take the Assessment →</button>
+      <button class="btn-secondary" onclick="showPage('diary')">Open My Diary 📖</button>
+    </div>
+    <div class="hero-stats reveal in-view">
+      <div><div class="hstat-val" style="color:var(--red)" data-countup="23.1" data-suffix="%">0%</div><div class="hstat-label">students at high risk</div></div>
+      <div><div class="hstat-val" style="color:var(--yellow)" data-countup="64.6" data-suffix="%">0%</div><div class="hstat-label">report academic harm</div></div>
+      <div><div class="hstat-val" style="color:var(--blue)" data-countup="97.9" data-suffix="%">0%</div><div class="hstat-label">model accuracy (RF)</div></div>
+      <div><div class="hstat-val" style="color:var(--green)" data-countup="4" data-suffix="">0</div><div class="hstat-label">student profiles</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="page-dashboard" class="page">
+<div class="dash-wrap">
+  <div class="dash-quicknav" id="dashQuickNav">
+    <span class="dqn-link" data-target="sec-metrics" onclick="scrollToSec('sec-metrics')">Key Metrics</span>
+    <span class="dqn-link" data-target="sec-patterns" onclick="scrollToSec('sec-patterns')">Patterns</span>
+    <span class="dqn-link" data-target="sec-platform" onclick="scrollToSec('sec-platform')">Platforms</span>
+    <span class="dqn-link" data-target="sec-corr" onclick="scrollToSec('sec-corr')">Correlations</span>
+    <span class="dqn-link" data-target="sec-clusters" onclick="scrollToSec('sec-clusters')">Clusters</span>
+    <span class="dqn-link" data-target="sec-insights" onclick="scrollToSec('sec-insights')">Insights</span>
+  </div>
+  <div class="section-head reveal" id="sec-metrics">Key Metrics</div>
+  <div class="kpi-row">
+    <div class="kpi reveal"><div class="kpi-bar" style="background:linear-gradient(90deg,#b54040,#c17a3a)"></div><div class="kpi-lbl">High-Risk Students</div><div class="kpi-num" style="color:var(--red)" data-countup="23.1" data-suffix="%">0%</div><div class="kpi-sub">High addiction + poor sleep + harm</div></div>
+    <div class="kpi reveal"><div class="kpi-bar" style="background:linear-gradient(90deg,#3b6fb5,#6b4fa0)"></div><div class="kpi-lbl">Avg Daily Usage</div><div class="kpi-num" style="color:var(--blue)" data-countup="5.5" data-suffix="h">0h</div><div class="kpi-sub">Among academically impacted</div></div>
+    <div class="kpi reveal"><div class="kpi-bar" style="background:linear-gradient(90deg,#6b4fa0,#b54040)"></div><div class="kpi-lbl">Academic Impact Rate</div><div class="kpi-num" style="color:var(--purple)" data-countup="64.6" data-suffix="%">0%</div><div class="kpi-sub">Report social media harms study</div></div>
+    <div class="kpi reveal"><div class="kpi-bar" style="background:linear-gradient(90deg,#2d7a4f,#3b6fb5)"></div><div class="kpi-lbl">Sleep Deficit</div><div class="kpi-num" style="color:var(--green)" data-countup="-1.4" data-suffix="h">0h</div><div class="kpi-sub">High-risk vs healthy group gap</div></div>
+    <div class="kpi reveal"><div class="kpi-bar" style="background:linear-gradient(90deg,#c17a3a,#8b4513)"></div><div class="kpi-lbl">Best Model Accuracy</div><div class="kpi-num" style="color:var(--accent)" data-countup="97.9" data-suffix="%">0%</div><div class="kpi-sub">Random Forest · academic harm</div></div>
+  </div>
+
+  <div class="section-head reveal" id="sec-patterns">Usage & Wellbeing Patterns</div>
+  <div class="g2 reveal">
+    <div class="card"><div class="card-title">Daily Usage vs Mental Health Score</div><div class="card-desc">Strong inverse relationship — every extra hour lowers wellbeing (r = −0.71)</div><div class="ch"><canvas id="chUsageMH"></canvas></div></div>
+    <div class="card"><div class="card-title">Sleep Hours vs Addiction Score</div><div class="card-desc">Students under 6h sleep average addiction score 8.2 vs 4.0 for 8h+ sleepers</div><div class="ch"><canvas id="chSleepAddict"></canvas></div></div>
+  </div>
+
+  <div class="section-head reveal" id="sec-platform">Platform Deep-Dive — Click a platform</div>
+  <div class="card reveal" style="margin-bottom:1.25rem">
+    <div class="card-title">Platform Usage & Impact</div>
+    <div class="card-desc">Select any platform to see how it affects student wellbeing metrics</div>
+    <div class="plat-wrap">
+      <div class="plat-pills" id="platPills"></div>
+      <div style="flex:1">
+        <div class="plat-donut-side"><canvas id="chPlatform"></canvas></div>
+        <div class="plat-info" id="platInfo">
+          <div style="font-weight:600;font-size:0.82rem" id="platInfoTitle">Click a platform to see details</div>
+          <div class="plat-info-grid" id="platInfoGrid" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g3 reveal">
+    <div class="card"><div class="card-title">Platform → Academic Harm Rate</div><div class="card-desc">% of users reporting academic impact</div><div class="ch-sm"><canvas id="chPlatHarm"></canvas></div></div>
+    <div class="card"><div class="card-title">Feature Importance (Random Forest)</div><div class="card-desc">Top predictors — 97.9% accuracy model</div><div class="ch-sm"><canvas id="chFeature"></canvas></div></div>
+    <div class="card"><div class="card-title">Academic Impact by Usage Level</div><div class="card-desc">Sharp tipping point at ~5h/day</div><div class="ch-sm"><canvas id="chUsageHarm"></canvas></div></div>
+  </div>
+
+  <div class="section-head reveal" id="sec-corr">Correlation Analysis</div>
+  <div class="g2 reveal">
+    <div class="card"><div class="card-title">Correlations with Addiction Score</div><div class="card-desc">Magnitude and direction of each feature</div><div style="padding:0.5rem 0" id="corrBars"></div></div>
+    <div class="card"><div class="card-title">Sleep → Addiction → Academic Harm</div><div class="card-desc">How poor sleep cascades into addiction and academic damage</div><div class="ch"><canvas id="chFlow"></canvas></div></div>
+  </div>
+
+  <div class="section-head reveal" id="sec-clusters">Student Behavioral Profiles — K-Means (k=4)</div>
+  <div class="cluster-grid reveal">
+    <div class="cluster-card" style="border-color:#b54040"><div class="cc-badge" style="background:rgba(181,64,64,0.12);color:#b54040">CLUSTER · n=2,359</div><div class="cc-name">🔴 Crisis Zone</div><div class="cc-row"><span class="cc-k">Daily Usage</span><span class="cc-v" style="color:#b54040">6.51h</span></div><div class="cc-row"><span class="cc-k">Sleep</span><span class="cc-v" style="color:#b54040">5.54h</span></div><div class="cc-row"><span class="cc-k">Mental Health</span><span class="cc-v" style="color:#b54040">4.95/9</span></div><div class="cc-row"><span class="cc-k">Addiction</span><span class="cc-v" style="color:#b54040">8.21/9</span></div><div class="cc-row"><span class="cc-k">Academic Harm</span><span class="cc-v" style="color:#b54040">100%</span></div></div>
+    <div class="cluster-card" style="border-color:#c17a3a"><div class="cc-badge" style="background:rgba(193,122,58,0.12);color:#c17a3a">CLUSTER · n=3,391</div><div class="cc-name">🟡 At-Risk Majority</div><div class="cc-row"><span class="cc-k">Daily Usage</span><span class="cc-v" style="color:#c17a3a">5.01h</span></div><div class="cc-row"><span class="cc-k">Sleep</span><span class="cc-v" style="color:#c17a3a">6.79h</span></div><div class="cc-row"><span class="cc-k">Mental Health</span><span class="cc-v" style="color:#c17a3a">5.95/9</span></div><div class="cc-row"><span class="cc-k">Addiction</span><span class="cc-v" style="color:#c17a3a">7.10/9</span></div><div class="cc-row"><span class="cc-k">Academic Harm</span><span class="cc-v" style="color:#c17a3a">97.9%</span></div></div>
+    <div class="cluster-card" style="border-color:#3b6fb5"><div class="cc-badge" style="background:rgba(59,111,181,0.12);color:#3b6fb5">CLUSTER · n=2,441</div><div class="cc-name">🔵 Moderate Users</div><div class="cc-row"><span class="cc-k">Daily Usage</span><span class="cc-v" style="color:#3b6fb5">4.28h</span></div><div class="cc-row"><span class="cc-k">Sleep</span><span class="cc-v" style="color:#3b6fb5">7.36h</span></div><div class="cc-row"><span class="cc-k">Mental Health</span><span class="cc-v" style="color:#3b6fb5">6.91/9</span></div><div class="cc-row"><span class="cc-k">Addiction</span><span class="cc-v" style="color:#3b6fb5">5.24/9</span></div><div class="cc-row"><span class="cc-k">Academic Harm</span><span class="cc-v" style="color:#3b6fb5">21.9%</span></div></div>
+    <div class="cluster-card" style="border-color:#2d7a4f"><div class="cc-badge" style="background:rgba(45,122,79,0.12);color:#2d7a4f">CLUSTER · n=1,436</div><div class="cc-name">🟢 Healthy Balanced</div><div class="cc-row"><span class="cc-k">Daily Usage</span><span class="cc-v" style="color:#2d7a4f">3.17h</span></div><div class="cc-row"><span class="cc-k">Sleep</span><span class="cc-v" style="color:#2d7a4f">8.30h</span></div><div class="cc-row"><span class="cc-k">Mental Health</span><span class="cc-v" style="color:#2d7a4f">7.81/9</span></div><div class="cc-row"><span class="cc-k">Addiction</span><span class="cc-v" style="color:#2d7a4f">4.00/9</span></div><div class="cc-row"><span class="cc-k">Academic Harm</span><span class="cc-v" style="color:#2d7a4f">0.0%</span></div></div>
+  </div>
+
+  <div class="section-head reveal" id="sec-insights">Key Research Insights</div>
+  <div class="g2 reveal">
+    <div class="card">
+      <div class="insight-list">
+        <div class="ins danger"><div class="ins-tag">🚨 Critical Finding</div>1 in 4 students (23.1%) are in the Crisis Zone — high addiction, poor sleep, 100% academic harm. Most urgent sub-group.</div>
+        <div class="ins warn"><div class="ins-tag">⚠ Usage Tipping Point</div>Sharp threshold at ~5h/day: below it harm drops from 98% to 22%. Every extra hour costs −0.3h sleep.</div>
+        <div class="ins"><div class="ins-tag">📊 Strongest Predictor</div>Mental Health Score (r=−0.845) predicts addiction more strongly than usage hours alone.</div>
+        <div class="ins good"><div class="ins-tag">✅ What Works</div>Students sleeping 8h+ and using under 3h/day show zero academic impact and 57% higher mental health scores.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Recommendations</div>
+      <div class="card-desc">Evidence-based strategies from the dataset</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+        <div class="reco-card"><div class="reco-icon">⏰</div><div class="reco-title">Screen Budgeting</div><div class="reco-body">Cap at 4h/day. Critical threshold is 5h — below it harm halves.</div></div>
+        <div class="reco-card"><div class="reco-icon">😴</div><div class="reco-title">Sleep-First Policy</div><div class="reco-body">7.5h+ sleep = near-zero academic harm. No screens after 10 PM.</div></div>
+        <div class="reco-card"><div class="reco-icon">🧠</div><div class="reco-title">Mental Health Alerts</div><div class="reco-body">MH Score below 5/9 triggers counselor outreach early.</div></div>
+        <div class="reco-card"><div class="reco-icon">🎯</div><div class="reco-title">Cluster Interventions</div><div class="reco-body">Crisis Zone → counseling. At-Risk → peer groups. Moderate → nudges.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- LIVE MONITOR -->
+<div id="page-monitor" class="page">
+<div class="mon-wrap">
+  <div class="mon-disclaimer">🎓 <div><b>Simulated demo view</b> — this panel shows synthetic student profiles generated from our research statistics, illustrating how DigitalWell could power a real-time early-warning dashboard for university counselling teams.</div></div>
+
+  <div class="mon-header">
+    <div>
+      <div class="mon-title"><span class="live-dot"></span> Live Risk Monitor</div>
+      <div class="mon-sub">Simulated cohort of 24 students · Updates every few seconds</div>
+    </div>
+    <div class="mon-controls">
+      <div class="mon-filter active" data-filter="all" onclick="setMonFilter('all')">All</div>
+      <div class="mon-filter" data-filter="crisis" onclick="setMonFilter('crisis')">🔴 Crisis</div>
+      <div class="mon-filter" data-filter="atrisk" onclick="setMonFilter('atrisk')">🟡 At-Risk</div>
+      <div class="mon-filter" data-filter="moderate" onclick="setMonFilter('moderate')">🔵 Moderate</div>
+      <div class="mon-filter" data-filter="healthy" onclick="setMonFilter('healthy')">🟢 Healthy</div>
+    </div>
+  </div>
+
+  <div class="mon-stats">
+    <div class="mon-stat"><div class="mon-stat-lbl">Students Monitored</div><div class="mon-stat-val" style="color:var(--ink)" id="monTotalStat">24</div></div>
+    <div class="mon-stat"><div class="mon-stat-lbl">Avg Risk Score</div><div class="mon-stat-val" style="color:var(--accent)" id="monAvgStat">0</div></div>
+    <div class="mon-stat"><div class="mon-stat-lbl">High Risk Now</div><div class="mon-stat-val" style="color:var(--red)" id="monHighStat">0</div></div>
+    <div class="mon-stat"><div class="mon-stat-lbl">Active Alerts (24h)</div><div class="mon-stat-val" style="color:var(--yellow)" id="monAlertStat">0</div></div>
+  </div>
+
+  <div class="mon-layout">
+    <div class="mon-grid" id="monGrid"></div>
+    <div class="mon-feed">
+      <div class="mon-feed-title">📡 Live Activity Feed</div>
+      <div class="mon-feed-sub">Auto-generated alerts as scores change</div>
+      <div id="monFeed"></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- DIARY -->
+<div id="page-diary" class="page">
+<div class="diary-wrap">
+  <div class="diary-header">
+    <h2>My Wellbeing Diary</h2>
+    <p>Track your daily habits — usage, sleep, mood, and reflections — to spot patterns over time.</p>
+  </div>
+
+  <!-- Trend summary -->
+  <div id="diaryTrends" style="display:none">
+    <div id="streakBadge" class="streak-badge">🔥 <span id="streakCount">0</span> day streak</div>
+    <div class="trend-grid" id="trendGrid"></div>
+    <div class="heatmap-wrap">
+      <div class="heatmap-title">Usage Heatmap</div>
+      <div class="heatmap-sub">Darker = higher social media usage that day</div>
+      <div class="heatmap-grid" id="heatmapGrid"></div>
+      <div class="heatmap-legend">
+        <span>Less</span>
+        <div class="heatmap-legend-cell" style="background:var(--surface);border:1px solid var(--border)"></div>
+        <div class="heatmap-legend-cell" style="background:#2d7a4f44"></div>
+        <div class="heatmap-legend-cell" style="background:#c17a3a66"></div>
+        <div class="heatmap-legend-cell" style="background:#c17a3aaa"></div>
+        <div class="heatmap-legend-cell" style="background:#b54040"></div>
+        <span>More</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- New entry form -->
+  <div class="diary-entry-form">
+    <div class="diary-date-row">
+      <div class="diary-date-badge" id="todayBadge"></div>
+      <span id="todayFull"></span>
+    </div>
+
+    <div class="diary-field">
+      <label class="diary-label">Your name</label>
+      <input class="diary-input" id="dName" placeholder="e.g. Ashmith" type="text">
+    </div>
+
+    <div class="diary-sliders">
+      <div class="diary-slider-item">
+        <div class="diary-slider-label">📱 Social Media Usage</div>
+        <div class="diary-slider-val" id="dUsageVal">4.0h</div>
+        <input class="diary-slider" type="range" min="0" max="12" step="0.5" value="4"
+          oninput="document.getElementById('dUsageVal').textContent=this.value+'h'">
+      </div>
+      <div class="diary-slider-item">
+        <div class="diary-slider-label">😴 Sleep Last Night</div>
+        <div class="diary-slider-val" id="dSleepVal">7.0h</div>
+        <input class="diary-slider" type="range" min="3" max="12" step="0.5" value="7"
+          oninput="document.getElementById('dSleepVal').textContent=this.value+'h'">
+      </div>
+      <div class="diary-slider-item">
+        <div class="diary-slider-label">🧠 Mental Health (1–9)</div>
+        <div class="diary-slider-val" id="dMhVal">6</div>
+        <input class="diary-slider" type="range" min="1" max="9" step="1" value="6"
+          oninput="document.getElementById('dMhVal').textContent=this.value">
+      </div>
+      <div class="diary-slider-item">
+        <div class="diary-slider-label">📚 Study Focus (1–9)</div>
+        <div class="diary-slider-val" id="dFocusVal">6</div>
+        <input class="diary-slider" type="range" min="1" max="9" step="1" value="6"
+          oninput="document.getElementById('dFocusVal').textContent=this.value">
+      </div>
+    </div>
+
+    <div class="diary-field">
+      <label class="diary-label">Today's Mood</label>
+      <div class="diary-moods" id="moodPicker">
+        <div class="diary-mood" onclick="selectMood(this)">😊 Great</div>
+        <div class="diary-mood" onclick="selectMood(this)">🙂 Good</div>
+        <div class="diary-mood" onclick="selectMood(this)">😐 Okay</div>
+        <div class="diary-mood" onclick="selectMood(this)">😟 Low</div>
+        <div class="diary-mood" onclick="selectMood(this)">😣 Struggling</div>
+        <div class="diary-mood" onclick="selectMood(this)">😤 Stressed</div>
+        <div class="diary-mood" onclick="selectMood(this)">😴 Exhausted</div>
+      </div>
+    </div>
+
+    <div class="diary-field">
+      <label class="diary-label">Platform used most today</label>
+      <select class="diary-input" id="dPlatform">
+        <option value="">— Select platform —</option>
+        <option>Instagram</option><option>TikTok</option><option>WhatsApp</option>
+        <option>YouTube</option><option>Twitter/X</option><option>Facebook</option>
+        <option>LinkedIn</option><option>Snapchat</option><option>Other</option>
+      </select>
+    </div>
+
+    <div class="diary-field">
+      <label class="diary-label">Reflection — how did today feel?</label>
+      <textarea class="diary-textarea" id="dNote" placeholder="Write anything — what distracted you, how focused you were, how you're feeling about your habits..."></textarea>
+    </div>
+
+    <button class="diary-save-btn" onclick="saveDiaryEntry()">Save Today's Entry ✓</button>
+  </div>
+
+  <!-- Past entries -->
+  <div class="diary-entries-head">
+    <h3>Past Entries</h3>
+    <span id="entryCount">0 entries</span>
+  </div>
+  <div id="diaryEntries">
+    <div class="empty-diary"><div class="empty-icon">📖</div>No entries yet — add your first one above!</div>
+  </div>
+</div>
+</div>
+
+<!-- ASSESSMENT (AI CHAT) -->
+<div id="page-assess" class="page">
+<div class="chat-wrap">
+  <div class="chat-header">
+    <div class="hero-eyebrow" style="margin:0 auto 0.75rem;width:fit-content"><span class="pulse-dot"></span> AI Wellbeing Companion</div>
+    <h2>Let's talk about your digital habits</h2>
+    <p>No forms, no sliders — just chat naturally. I'll ask what I need to know and build you a personalised plan.</p>
+  </div>
+
+  <div class="chat-window" id="chatWindow"></div>
+
+  <div class="chat-input-row">
+    <input type="text" id="chatInput" class="chat-input" placeholder="Type your reply..." autocomplete="off" onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="chat-send" id="chatSendBtn" onclick="sendChat()">↑</button>
+  </div>
+  <div class="chat-footer">Powered by Google Gemini · Responses are AI-generated and personalised to you</div>
+
+  <div id="resultArea" style="display:none"></div>
+</div>
+</div>
+
+<script>
+// ═══ THEME TOGGLE ═══
+function toggleTheme(){
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('themeToggle').textContent = isDark ? '🌙' : '☀️';
+  try{ localStorage.setItem('dw_theme', isDark ? 'light' : 'dark'); }catch(e){}
+}
+(function initTheme(){
+  let saved;
+  try{ saved = localStorage.getItem('dw_theme'); }catch(e){ saved = null; }
+  if(saved !== 'dark' && saved !== 'light'){ saved = 'dark'; }
+  // Dark is the permanent default now — if nothing explicit was chosen, force dark.
+  if(!saved) saved = 'dark';
+  document.documentElement.setAttribute('data-theme', saved);
+  document.getElementById('themeToggle').textContent = saved==='dark' ? '☀️' : '🌙';
+})();
+
+// ═══ COUNT-UP ANIMATION ═══
+function runCountUps(container){
+  const els = container.querySelectorAll('[data-countup]');
+  els.forEach(el=>{
+    if(el.dataset.counted) return;
+    el.dataset.counted = '1';
+    const target = parseFloat(el.dataset.countup);
+    const suffix = el.dataset.suffix || '';
+    const isNeg = target < 0;
+    const absTarget = Math.abs(target);
+    const decimals = (el.dataset.countup.split('.')[1]||'').length;
+    const duration = 1100;
+    const start = performance.now();
+    function frame(now){
+      const t = Math.min(1, (now-start)/duration);
+      const eased = 1 - Math.pow(1-t, 3);
+      const val = (absTarget * eased);
+      el.textContent = (isNeg?'−':'') + val.toFixed(decimals) + suffix;
+      if(t < 1) requestAnimationFrame(frame);
+      else el.textContent = (isNeg?'−':'') + absTarget.toFixed(decimals) + suffix;
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+// ═══ SCROLL REVEAL ═══
+const revealObserver = new IntersectionObserver((entries)=>{
+  entries.forEach(entry=>{
+    if(entry.isIntersecting){
+      entry.target.classList.add('in-view');
+      runCountUps(entry.target);
+    }
+  });
+}, {threshold:0.15});
+
+function observeReveals(root){
+  root.querySelectorAll('.reveal').forEach(el=>revealObserver.observe(el));
+}
+
+// ═══ DASHBOARD QUICK-NAV ACTIVE STATE ═══
+function setupQuickNav(){
+  const sections = ['sec-metrics','sec-patterns','sec-platform','sec-corr','sec-clusters','sec-insights'];
+  const navEl = document.getElementById('dashQuickNav');
+  if(!navEl) return;
+  const obs = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        navEl.querySelectorAll('.dqn-link').forEach(l=>l.classList.toggle('active', l.dataset.target===entry.target.id));
+      }
+    });
+  }, {rootMargin:'-20% 0px -70% 0px'});
+  sections.forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) obs.observe(el);
+  });
+}
+function scrollToSec(id){
+  const el = document.getElementById(id);
+  if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ═══ PAGE ROUTING ═══
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const tabs = {home:0,dashboard:1,monitor:2,diary:3,assess:4};
+  document.querySelectorAll('.nav-tab')[tabs[id]].classList.add('active');
+  if (id === 'dashboard') {
+    setTimeout(initDashboard, 50);
+    setTimeout(()=>{
+      const dash = document.getElementById('page-dashboard');
+      // Force-show all reveal elements immediately (page is mostly one long scroll, no need to gate on IntersectionObserver timing)
+      dash.querySelectorAll('.reveal').forEach(el=>el.classList.add('in-view'));
+      runCountUps(dash);
+      observeReveals(dash);
+      setupQuickNav();
+    }, 80);
+  }
+  if (id === 'monitor') initMonitor();
+  if (id === 'assess') initAssess();
+  if (id === 'diary') initDiary();
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  observeReveals(document.getElementById('page-home'));
+  runCountUps(document.getElementById('page-home'));
+});
+
+
+// ═══ PLATFORM DATA ═══
+const PLATFORM_DATA = {
+  Instagram:{count:3441,pct:35.7,addiction:6.45,sleep:6.84,mh:6.22,harm:65.0,usage:4.94,color:'#e1306c'},
+  TikTok:{count:2114,pct:22.0,addiction:6.51,sleep:6.81,mh:6.17,harm:65.4,usage:4.97,color:'#69c9d0'},
+  Facebook:{count:1651,pct:17.2,addiction:6.39,sleep:6.91,mh:6.25,harm:64.0,usage:4.89,color:'#1877f2'},
+  WhatsApp:{count:737,pct:7.7,addiction:6.42,sleep:6.83,mh:6.25,harm:64.9,usage:4.89,color:'#25d366'},
+  Twitter:{count:409,pct:4.3,addiction:6.31,sleep:6.91,mh:6.33,harm:61.4,usage:4.86,color:'#1da1f2'},
+  YouTube:{count:126,pct:1.3,addiction:6.43,sleep:6.92,mh:6.24,harm:61.1,usage:4.91,color:'#ff0000'},
+  LinkedIn:{count:293,pct:3.0,addiction:6.52,sleep:6.72,mh:6.18,harm:65.2,usage:5.01,color:'#0a66c2'},
+  WeChat:{count:207,pct:2.1,addiction:6.47,sleep:6.98,mh:6.20,harm:67.1,usage:4.86,color:'#07c160'},
+  Snapchat:{count:151,pct:1.6,addiction:6.46,sleep:6.76,mh:6.27,harm:64.2,usage:4.94,color:'#fffc00'},
+};
+
+// ═══ DASHBOARD ═══
+let chartsInited = false;
+function initDashboard() {
+  if (chartsInited) return;
+  chartsInited = true;
+  Chart.defaults.color = '#8c7d6e';
+  Chart.defaults.borderColor = '#e8dfd0';
+  Chart.defaults.font.family = 'Inter';
+
+  new Chart(document.getElementById('chUsageMH'), {
+    type:'line',
+    data:{labels:['1h','2h','3h','4h','5h','6h','7h','8h','9h','10h'],
+      datasets:[{label:'Mental Health Score',data:[8.1,7.9,7.5,7.0,6.4,5.8,5.2,4.8,4.5,4.2],
+        borderColor:'#3b6fb5',backgroundColor:'rgba(59,111,181,0.07)',fill:true,tension:0.4,
+        pointRadius:5,pointBackgroundColor:'#3b6fb5',pointHoverRadius:8}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`MH Score: ${c.raw}/9`}}},
+      scales:{x:{title:{display:true,text:'Daily Social Media Usage',color:'#8c7d6e',font:{size:11}}},
+        y:{min:3,max:9,title:{display:true,text:'Mental Health Score',color:'#8c7d6e',font:{size:11}}}}}
+  });
+
+  new Chart(document.getElementById('chSleepAddict'), {
+    type:'bar',
+    data:{labels:['<5h','5–6h','6–7h','7–8h','8–9h','9h+'],
+      datasets:[{data:[8.4,8.1,7.2,5.8,4.0,3.6],
+        backgroundColor:['#b54040','#c17a3a','#c17a3a','#2d7a4f','#2d7a4f','#3b6fb5'],
+        borderRadius:8,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`Addiction: ${c.raw}/9`}}},
+      scales:{x:{title:{display:true,text:'Sleep Hours',color:'#8c7d6e',font:{size:11}}},
+        y:{min:0,max:9}}}
+  });
+
+  const platNames = Object.keys(PLATFORM_DATA);
+  const platChart = new Chart(document.getElementById('chPlatform'), {
+    type:'doughnut',
+    data:{labels:platNames,
+      datasets:[{data:platNames.map(p=>PLATFORM_DATA[p].pct),
+        backgroundColor:platNames.map(p=>PLATFORM_DATA[p].color+'cc'),
+        hoverBackgroundColor:platNames.map(p=>PLATFORM_DATA[p].color),
+        borderColor:'#faf7f2',borderWidth:2,hoverOffset:12}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw}%`}}},
+      cutout:'60%',onClick:(evt,els)=>{if(els.length)selectPlatform(platNames[els[0].index],platChart);}}
+  });
+
+  const pillsContainer = document.getElementById('platPills');
+  platNames.forEach(name => {
+    const d = PLATFORM_DATA[name];
+    const pill = document.createElement('div');
+    pill.className = 'plat-pill';pill.dataset.name = name;
+    pill.innerHTML = `<div class="plat-dot" style="background:${d.color}"></div><span>${name}</span><span style="color:var(--muted);margin-left:auto;font-family:var(--mono);font-size:0.65rem">${d.pct}%</span>`;
+    pill.onclick = () => selectPlatform(name, platChart);
+    pillsContainer.appendChild(pill);
+  });
+
+  const harmData = Object.entries(PLATFORM_DATA).sort((a,b)=>b[1].harm-a[1].harm);
+  new Chart(document.getElementById('chPlatHarm'), {
+    type:'bar',
+    data:{labels:harmData.map(d=>d[0]),
+      datasets:[{data:harmData.map(d=>d[1].harm),
+        backgroundColor:harmData.map(d=>d[1].color+'99'),
+        borderColor:harmData.map(d=>d[1].color),borderWidth:1,borderRadius:5,borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw.toFixed(1)}% harm`}}},
+      scales:{x:{min:55,max:70,ticks:{callback:v=>v+'%'}}}}
+  });
+
+  new Chart(document.getElementById('chFeature'), {
+    type:'bar',
+    data:{labels:['Addiction Score','Digital Risk','Wellbeing Index','Academic Perf','Conflicts','MH Score','Usage Hours'],
+      datasets:[{data:[35.1,25.1,16.9,7.7,5.9,4.8,3.7],
+        backgroundColor:'rgba(193,122,58,0.7)',borderColor:'#c17a3a',
+        borderWidth:1,borderRadius:5,borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>v+'%'}}}}
+  });
+
+  new Chart(document.getElementById('chUsageHarm'), {
+    type:'bar',
+    data:{labels:['0–2h','2–4h','4–6h','6h+'],
+      datasets:[{label:'Academic Harm %',data:[2.1,22.4,78.6,97.3],
+        backgroundColor:['#2d7a4f','#3b6fb5','#c17a3a','#b54040'],
+        borderRadius:8,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw}% harmed`}}},
+      scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%'}}}}
+  });
+
+  new Chart(document.getElementById('chFlow'), {
+    type:'line',
+    data:{labels:['<5h','5–6h','6–7h','7–8h','8–9h'],
+      datasets:[
+        {label:'Addiction Score',data:[8.4,8.1,7.2,5.8,4.0],borderColor:'#b54040',backgroundColor:'rgba(181,64,64,0.05)',fill:true,tension:0.4,yAxisID:'y'},
+        {label:'% Academic Harm',data:[98,90,75,45,5],borderColor:'#c17a3a',backgroundColor:'rgba(193,122,58,0.05)',fill:true,tension:0.4,yAxisID:'y2'},
+        {label:'Mental Health',data:[4.5,5.1,6.0,7.0,7.8],borderColor:'#2d7a4f',backgroundColor:'rgba(45,122,79,0.05)',fill:true,tension:0.4,yAxisID:'y'}
+      ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{boxWidth:10,font:{size:10}}}},
+      scales:{x:{title:{display:true,text:'Sleep Hours',color:'#8c7d6e',font:{size:11}}},
+        y:{min:0,max:10,title:{display:true,text:'Score',color:'#8c7d6e',font:{size:10}}},
+        y2:{position:'right',min:0,max:100,title:{display:true,text:'Harm %',color:'#8c7d6e',font:{size:10}},grid:{display:false}}}}
+  });
+
+  const corrData = [
+    {label:'Mental Health',r:-0.845,color:'#6b4fa0'},
+    {label:'Conflicts',r:0.821,color:'#b54040'},
+    {label:'Usage Hours',r:0.784,color:'#c17a3a'},
+    {label:'Sleep Hours',r:-0.710,color:'#3b6fb5'},
+    {label:'Age',r:-0.178,color:'#2d7a4f'},
+  ];
+  const corrContainer = document.getElementById('corrBars');
+  corrData.forEach(d => {
+    const pct = Math.abs(d.r)*100;const sign=d.r>0?'+':'−';
+    corrContainer.innerHTML+=`<div class="corr-row"><div class="corr-lbl">${d.label}</div><div class="corr-track"><div class="corr-fill" style="width:${pct}%;background:${d.color}"></div></div><div class="corr-val" style="color:${d.color}">${sign}${Math.abs(d.r).toFixed(3)}</div></div>`;
+  });
+}
+
+function selectPlatform(name, chart) {
+  const d = PLATFORM_DATA[name];
+  document.querySelectorAll('.plat-pill').forEach(p=>p.classList.toggle('selected',p.dataset.name===name));
+  const platNames = Object.keys(PLATFORM_DATA);
+  const idx = platNames.indexOf(name);
+  chart.data.datasets[0].offset = platNames.map((_,i)=>i===idx?18:0);
+  chart.update('active');
+  document.getElementById('platInfoTitle').textContent = `${name} — ${d.pct}% of students`;
+  const grid = document.getElementById('platInfoGrid');grid.style.display='grid';
+  grid.innerHTML=`<div class="pi-stat"><div class="pi-label">Avg Addiction</div><div class="pi-val" style="color:#b54040">${d.addiction}/9</div></div><div class="pi-stat"><div class="pi-label">Avg Sleep</div><div class="pi-val" style="color:#3b6fb5">${d.sleep}h</div></div><div class="pi-stat"><div class="pi-label">Mental Health</div><div class="pi-val" style="color:#6b4fa0">${d.mh}/9</div></div><div class="pi-stat"><div class="pi-label">Academic Harm</div><div class="pi-val" style="color:#c17a3a">${d.harm}%</div></div><div class="pi-stat"><div class="pi-label">Avg Usage</div><div class="pi-val" style="color:#2d7a4f">${d.usage}h/day</div></div><div class="pi-stat"><div class="pi-label">Users (n)</div><div class="pi-val" style="color:#8c7d6e">${d.count.toLocaleString()}</div></div>`;
+}
+
+// ═══ LIVE RISK MONITOR (simulated) ═══
+const MON_NAMES = ['Aisha K.','Omar F.','Layla S.','Youssef R.','Mona T.','Karim A.','Nour E.','Hassan M.',
+  'Sara G.','Ali B.','Dina H.','Amr N.','Rania W.','Tarek Z.','Yasmin Q.','Khaled J.','Salma D.','Fadi L.',
+  'Nadia P.','Mahmoud V.','Hoda C.','Sami U.','Reem I.','Bilal O.'];
+const MON_AVATARS = ['🧑🏽','👩🏻','🧑🏻','👨🏽','👩🏾','🧑🏾','👨🏻','👩🏼','🧑🏼','👨🏾','👩🏽','🧑🏿'];
+const CLUSTER_DEFS = {
+  crisis:{label:'Crisis Zone',color:'#b54040',icon:'🔴',baseScore:[75,96],baseUsage:[5.8,7.2],baseSleep:[4.8,5.9],weight:0.24},
+  atrisk:{label:'At-Risk',color:'#c17a3a',icon:'🟡',baseScore:[46,72],baseUsage:[4.6,5.8],baseSleep:[6.0,7.0],weight:0.30},
+  moderate:{label:'Moderate',color:'#3b6fb5',icon:'🔵',baseScore:[21,45],baseUsage:[3.6,4.8],baseSleep:[6.8,7.6],weight:0.28},
+  healthy:{label:'Healthy',color:'#2d7a4f',icon:'🟢',baseScore:[3,20],baseUsage:[1.8,3.4],baseSleep:[7.6,8.8],weight:0.18},
+};
+let monStudents = [];
+let monInterval = null;
+let monFeedEvents = [];
+let monFilter = 'all';
+let monInited = false;
+
+function rand(min,max){ return min + Math.random()*(max-min); }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function clusterForScore(score){
+  if(score>=71) return 'crisis';
+  if(score>=46) return 'atrisk';
+  if(score>=21) return 'moderate';
+  return 'healthy';
+}
+
+function buildMonStudents(){
+  const usedNames = [...MON_NAMES];
+  const students = [];
+  const clusterKeys = Object.keys(CLUSTER_DEFS);
+  for(let i=0;i<24;i++){
+    const r = Math.random();
+    let cum=0, chosen='moderate';
+    for(const k of clusterKeys){ cum+=CLUSTER_DEFS[k].weight; if(r<=cum){chosen=k;break;} }
+    const def = CLUSTER_DEFS[chosen];
+    const score = rand(def.baseScore[0], def.baseScore[1]);
+    const nameIdx = i % usedNames.length;
+    students.push({
+      id: 'S' + String(1000+i),
+      name: usedNames[nameIdx],
+      avatar: pick(MON_AVATARS),
+      score: score,
+      cluster: chosen,
+      usage: rand(def.baseUsage[0], def.baseUsage[1]),
+      sleep: rand(def.baseSleep[0], def.baseSleep[1]),
+      trend: 0,
+    });
+  }
+  return students;
+}
+
+function initMonitor(){
+  if(monInited) { return; }
+  monInited = true;
+  monStudents = buildMonStudents();
+  renderMonGrid();
+  updateMonStats();
+  seedFeed();
+  monInterval = setInterval(tickMonitor, 2800);
+}
+
+function seedFeed(){
+  const msgs = [
+    'Monitoring session started for 24 students.',
+    'Baseline risk scores calculated from latest check-ins.',
+  ];
+  msgs.forEach(m=>pushFeed('info', m));
+}
+
+function tickMonitor(){
+  const numUpdates = 2 + Math.floor(Math.random()*3);
+  const indices = new Set();
+  while(indices.size < numUpdates) indices.add(Math.floor(Math.random()*monStudents.length));
+
+  indices.forEach(idx=>{
+    const s = monStudents[idx];
+    const oldCluster = s.cluster;
+    const delta = rand(-6, 7);
+    s.score = Math.max(1, Math.min(99, s.score + delta));
+    s.trend = delta;
+    s.cluster = clusterForScore(s.score);
+    s.usage = Math.max(0.5, Math.min(9, s.usage + rand(-0.4,0.4)));
+    s.sleep = Math.max(3, Math.min(9.5, s.sleep + rand(-0.3,0.3)));
+
+    const card = document.querySelector(`[data-sid="${s.id}"]`);
+    if(card) flashUpdateCard(card, s);
+
+    if(oldCluster !== 'crisis' && s.cluster === 'crisis'){
+      pushFeed('alert', `<b>${s.name}</b> escalated to <b style="color:#b54040">Crisis Zone</b> — risk score jumped to ${Math.round(s.score)}.`);
+      bumpAlertCount();
+    } else if(oldCluster === 'healthy' && (s.cluster==='atrisk'||s.cluster==='moderate') ){
+      pushFeed('warn', `<b>${s.name}</b> moved from Healthy to ${CLUSTER_DEFS[s.cluster].label} — worth a check-in.`);
+    } else if(s.cluster==='crisis' && Math.random()<0.4){
+      pushFeed('alert', `<b>${s.name}</b> still in Crisis Zone — sleep at ${s.sleep.toFixed(1)}h, usage ${s.usage.toFixed(1)}h/day.`);
+    } else if(oldCluster !== 'healthy' && s.cluster === 'healthy' && Math.random()<0.6){
+      pushFeed('good', `<b>${s.name}</b> improved to Healthy Balanced — great trend 🎉`);
+    }
+  });
+
+  updateMonStats();
+  if(indices.size) applyMonFilter();
+}
+
+function bumpAlertCount(){
+  const el = document.getElementById('monAlertStat');
+  el.textContent = (parseInt(el.textContent)||0) + 1;
+}
+
+function pushFeed(type, html){
+  const colors = {alert:'#b54040', warn:'#c17a3a', good:'#2d7a4f', info:'#8c7d6e'};
+  const now = new Date();
+  const time = now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  monFeedEvents.unshift({html, color:colors[type]||'#8c7d6e', time});
+  if(monFeedEvents.length > 40) monFeedEvents.pop();
+  renderFeed();
+}
+
+function renderFeed(){
+  const el = document.getElementById('monFeed');
+  if(!el) return;
+  el.innerHTML = monFeedEvents.map(ev=>`
+    <div class="feed-item">
+      <div class="feed-dot" style="background:${ev.color}"></div>
+      <div style="flex:1">
+        <div class="feed-text">${ev.html}</div>
+        <div class="feed-time">${ev.time}</div>
+      </div>
+    </div>`).join('');
+}
+
+function updateMonStats(){
+  const total = monStudents.length;
+  const avg = monStudents.reduce((s,x)=>s+x.score,0)/total;
+  const high = monStudents.filter(x=>x.cluster==='crisis').length;
+  document.getElementById('monTotalStat').textContent = total;
+  document.getElementById('monAvgStat').textContent = Math.round(avg);
+  document.getElementById('monAvgStat').style.color = avg>60?'#b54040':avg>35?'#c17a3a':'#2d7a4f';
+  document.getElementById('monHighStat').textContent = high;
+}
+
+function renderMonGrid(){
+  const grid = document.getElementById('monGrid');
+  grid.innerHTML = monStudents.map(s=>monCardHtml(s)).join('');
+}
+
+function monCardHtml(s){
+  const def = CLUSTER_DEFS[s.cluster];
+  const trendIcon = s.trend > 1 ? '▲' : s.trend < -1 ? '▼' : '—';
+  const trendColor = s.trend > 1 ? '#b54040' : s.trend < -1 ? '#2d7a4f' : '#8c7d6e';
+  return `<div class="mon-card" data-sid="${s.id}" data-cluster="${s.cluster}">
+    <div class="mon-card-top">
+      <div>
+        <div class="mon-avatar">${s.avatar}</div>
+        <div class="mon-name">${s.name}</div>
+        <div class="mon-id">${s.id}</div>
+      </div>
+      <div class="mon-badge" style="background:${def.color}22;color:${def.color}">${def.icon} ${def.label}</div>
+    </div>
+    <div class="mon-metrics">
+      <div class="mon-metric">Usage<span style="color:${s.usage>5?'#b54040':'inherit'}">${s.usage.toFixed(1)}h</span></div>
+      <div class="mon-metric">Sleep<span style="color:${s.sleep<6?'#b54040':'inherit'}">${s.sleep.toFixed(1)}h</span></div>
+      <div class="mon-metric">Trend<span class="mon-trend" style="color:${trendColor}">${trendIcon}</span></div>
+    </div>
+    <div class="mon-score-row">
+      <div class="mon-score-track"><div class="mon-score-fill" style="width:${s.score}%;background:${def.color}"></div></div>
+      <div class="mon-score-num" style="color:${def.color}">${Math.round(s.score)}</div>
+    </div>
+  </div>`;
+}
+
+function flashUpdateCard(card, s){
+  const def = CLUSTER_DEFS[s.cluster];
+  card.dataset.cluster = s.cluster;
+  card.querySelector('.mon-badge').outerHTML = `<div class="mon-badge" style="background:${def.color}22;color:${def.color}">${def.icon} ${def.label}</div>`;
+  const metrics = card.querySelectorAll('.mon-metric span');
+  metrics[0].textContent = s.usage.toFixed(1)+'h';
+  metrics[0].style.color = s.usage>5?'#b54040':'inherit';
+  metrics[1].textContent = s.sleep.toFixed(1)+'h';
+  metrics[1].style.color = s.sleep<6?'#b54040':'inherit';
+  const trendIcon = s.trend > 1 ? '▲' : s.trend < -1 ? '▼' : '—';
+  const trendColor = s.trend > 1 ? '#b54040' : s.trend < -1 ? '#2d7a4f' : '#8c7d6e';
+  metrics[2].textContent = trendIcon;
+  metrics[2].style.color = trendColor;
+  card.querySelector('.mon-score-fill').style.width = s.score+'%';
+  card.querySelector('.mon-score-fill').style.background = def.color;
+  const scoreNum = card.querySelector('.mon-score-num');
+  scoreNum.textContent = Math.round(s.score);
+  scoreNum.style.color = def.color;
+  if(s.trend > 4 || s.cluster==='crisis'){
+    card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+  }
+}
+
+function setMonFilter(f){
+  monFilter = f;
+  document.querySelectorAll('.mon-filter').forEach(el=>el.classList.toggle('active', el.dataset.filter===f));
+  applyMonFilter();
+}
+function applyMonFilter(){
+  document.querySelectorAll('.mon-card').forEach(card=>{
+    const show = monFilter==='all' || card.dataset.cluster===monFilter;
+    card.style.display = show ? '' : 'none';
+  });
+}
+
+// ═══ DIARY ═══
+function initDiary() {
+  const now = new Date();
+  document.getElementById('todayBadge').textContent = now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  document.getElementById('todayFull').textContent = now.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  renderDiaryEntries();
+}
+
+function selectMood(el) {
+  document.querySelectorAll('.diary-mood').forEach(m=>m.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function saveDiaryEntry() {
+  const name = document.getElementById('dName').value.trim() || 'Student';
+  const usage = parseFloat(document.querySelector('#dUsageVal').textContent);
+  const sleep = parseFloat(document.querySelector('#dSleepVal').textContent);
+  const mh = parseInt(document.querySelector('#dMhVal').textContent);
+  const focus = parseInt(document.querySelector('#dFocusVal').textContent);
+  const mood = document.querySelector('.diary-mood.selected')?.textContent || '😐 Okay';
+  const platform = document.getElementById('dPlatform').value || 'Not specified';
+  const note = document.getElementById('dNote').value.trim();
+
+  const entry = {id:Date.now(),name,date:new Date().toISOString(),usage,sleep,mh,focus,mood,platform,note};
+  const entries = getDiaryEntries();
+  entries.unshift(entry);
+  saveDiaryEntries(entries);
+  document.getElementById('dNote').value = '';
+  document.querySelectorAll('.diary-mood').forEach(m=>m.classList.remove('selected'));
+  renderDiaryEntries();
+}
+
+function getDiaryEntries() {
+  try { return JSON.parse(localStorage.getItem('dw_diary')||'[]'); } catch(e){return [];}
+}
+function saveDiaryEntries(entries) {
+  localStorage.setItem('dw_diary', JSON.stringify(entries));
+}
+
+function deleteEntry(id) {
+  const entries = getDiaryEntries().filter(e=>e.id!==id);
+  saveDiaryEntries(entries);
+  renderDiaryEntries();
+}
+
+function renderDiaryEntries() {
+  const entries = getDiaryEntries();
+  const container = document.getElementById('diaryEntries');
+  document.getElementById('entryCount').textContent = `${entries.length} entr${entries.length===1?'y':'ies'}`;
+
+  if (entries.length === 0) {
+    container.innerHTML = '<div class="empty-diary"><div class="empty-icon">📖</div>No entries yet — add your first one above!</div>';
+    document.getElementById('diaryTrends').style.display = 'none';
+    return;
+  }
+
+  // Trends
+  document.getElementById('diaryTrends').style.display = 'block';
+  const avgUsage = (entries.reduce((s,e)=>s+e.usage,0)/entries.length).toFixed(1);
+  const avgSleep = (entries.reduce((s,e)=>s+e.sleep,0)/entries.length).toFixed(1);
+  const avgMh = (entries.reduce((s,e)=>s+e.mh,0)/entries.length).toFixed(1);
+  document.getElementById('trendGrid').innerHTML = `
+    <div class="trend-card"><div class="trend-val" style="color:#c17a3a">${avgUsage}h</div><div class="trend-label">Avg Usage</div></div>
+    <div class="trend-card"><div class="trend-val" style="color:#3b6fb5">${avgSleep}h</div><div class="trend-label">Avg Sleep</div></div>
+    <div class="trend-card"><div class="trend-val" style="color:#6b4fa0">${avgMh}/9</div><div class="trend-label">Avg Mental Health</div></div>`;
+  document.getElementById('streakCount').textContent = Math.min(entries.length, 7);
+  renderHeatmap(entries);
+
+  // Entries
+  container.innerHTML = entries.map(e => {
+    const d = new Date(e.date);
+    const dateStr = d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',year:'numeric'});
+    const timeStr = d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+    const usageColor = e.usage>5?'#b54040':e.usage>3?'#c17a3a':'#2d7a4f';
+    const sleepColor = e.sleep<6?'#b54040':e.sleep<7?'#c17a3a':'#2d7a4f';
+    return `<div class="entry-card">
+      <button class="entry-delete" onclick="deleteEntry(${e.id})">✕</button>
+      <div class="entry-top">
+        <div><div class="entry-date">${dateStr} · ${timeStr}</div>${e.name?`<div style="font-weight:600;font-size:0.82rem;margin-top:0.2rem">${e.name}</div>`:''}</div>
+        <div class="entry-mood-badge">${e.mood}</div>
+      </div>
+      <div class="entry-stats">
+        <div class="entry-stat">📱 <span style="color:${usageColor}">${e.usage}h</span> usage</div>
+        <div class="entry-stat">😴 <span style="color:${sleepColor}">${e.sleep}h</span> sleep</div>
+        <div class="entry-stat">🧠 <span>${e.mh}/9</span> mental health</div>
+        <div class="entry-stat">📚 <span>${e.focus}/9</span> focus</div>
+        <div class="entry-stat">📲 ${e.platform}</div>
+      </div>
+      ${e.note?`<div class="entry-note">${e.note}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderHeatmap(entries){
+  const grid = document.getElementById('heatmapGrid');
+  if(!grid) return;
+  // Map entries by date string (last 42 days, newest last)
+  const byDate = {};
+  entries.forEach(e=>{
+    const key = new Date(e.date).toISOString().slice(0,10);
+    if(!byDate[key]) byDate[key] = [];
+    byDate[key].push(e.usage);
+  });
+  const days = 42;
+  const today = new Date();
+  let html = '';
+  for(let i=days-1; i>=0; i--){
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0,10);
+    const usages = byDate[key];
+    let bg = 'var(--surface)', border = '1px solid var(--border)';
+    if(usages && usages.length){
+      const avg = usages.reduce((a,b)=>a+b,0)/usages.length;
+      if(avg <= 2){bg='#2d7a4f44';border='1px solid #2d7a4f66';}
+      else if(avg <= 4){bg='#c17a3a66';border='1px solid #c17a3a88';}
+      else if(avg <= 6){bg='#c17a3aaa';border='1px solid #c17a3acc';}
+      else{bg='#b54040';border='1px solid #b54040';}
+    }
+    const label = d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    const tip = usages ? `${label}: ${(usages.reduce((a,b)=>a+b,0)/usages.length).toFixed(1)}h usage` : `${label}: no entry`;
+    html += `<div class="heatmap-cell" style="background:${bg};border:${border}" title="${tip}"></div>`;
+  }
+  grid.innerHTML = html;
+}
+
+// ═══ AI CHAT ASSESSMENT ═══
+const CHAT_SYSTEM_PROMPT = `You are Wells, a warm and perceptive digital wellbeing companion for students, built into the DigitalWell app. You're having a natural conversation with a student to understand their social media habits, sleep, mental health, and academic life — NOT administering a rigid form.
+
+Your job in this conversation:
+1. Ask about their daily social media usage (hours), sleep habits, mental health/mood, whether social media affects their studies, conflicts/stress from social media, their morning phone habits, how in-control they feel, and their most-used platform — but do this CONVERSATIONALLY, one or two things at a time, like a caring friend would, not a survey robot.
+2. React naturally to what they say before asking the next thing. Be brief — 1-3 sentences per message, not essays.
+3. Use NO bullet points, NO numbered lists, NO markdown formatting. Just plain warm conversational text.
+4. Keep it casual and human — contractions, light tone, occasional emoji is fine but don't overdo it.
+5. Once you have a reasonable picture of their usage, sleep, mental health, academic impact, conflicts, morning habits, control, and platform (doesn't need to be exhaustive, 6-7 of these is enough), tell them you have what you need and that you're putting together their personalised wellbeing report. Then end your message with exactly this token on its own line: [[READY_FOR_REPORT]]
+6. Don't rush — have at least 5-6 natural back-and-forth exchanges before wrapping up. Don't ask more than 8-9 total questions.
+7. If the student seems distressed, sad, or mentions self-harm, mental health crisis, or anything concerning, gently acknowledge their feelings, encourage them to talk to a trusted adult, counsellor or helpline, and do NOT just continue the data-gathering — prioritise their wellbeing over completing the assessment.
+
+Today this is being used as part of a research project analysing 12,038 student profiles on social media addiction (IEEE DataPort hackathon dataset), so you can casually reference relevant findings if natural (e.g. "interesting — mental health is actually the strongest predictor of addiction in our research, even more than usage hours").`;
+
+const REPORT_TOOL = {
+  name: "generate_wellbeing_report",
+  description: "Generate the student's final wellbeing report once you have gathered enough information from the conversation.",
+  input_schema: {
+    type: "object",
+    properties: {
+      usage_hours: {type:"number", description:"Estimated daily social media usage in hours"},
+      sleep_hours: {type:"number", description:"Estimated nightly sleep in hours"},
+      mental_health: {type:"integer", description:"Mental health/mood rating 1-9 inferred from conversation"},
+      academic_impact: {type:"string", description:"One of: None, Slight, Noticeable, Significant"},
+      conflicts: {type:"string", description:"One of: Never, Rarely, Sometimes, Often, Very often"},
+      morning_check: {type:"string", description:"One of: Never, Sometimes, Most days, Always"},
+      control: {type:"string", description:"One of: Full control, Mostly in control, Somewhat distracted, Controlled by it"},
+      platform: {type:"string", description:"Their most-used platform"},
+      risk_score: {type:"integer", description:"Your own holistic risk score 0-100 based on the whole conversation, weighted heavily toward mental health and sleep"},
+      summary: {type:"string", description:"A warm, empathetic 3-4 paragraph personalised analysis written directly to the student, no bullet points, referencing specific things they said, linking to research findings (e.g. mental health r=-0.845 correlation with addiction, the 5h/day usage tipping point, 6h sleep threshold), and ending with one specific actionable thing they can do today."},
+      action_items: {
+        type: "array",
+        description: "3-5 personalised action items based on this specific student's conversation",
+        items: {
+          type: "object",
+          properties: {
+            icon: {type:"string", description:"single emoji"},
+            title: {type:"string"},
+            priority: {type:"string", enum:["High","Medium","Low"]},
+            body: {type:"string", description:"1-2 sentence explanation"}
+          },
+          required:["icon","title","priority","body"]
+        }
+      }
+    },
+    required: ["usage_hours","sleep_hours","mental_health","risk_score","summary","action_items"]
+  }
+};
+
+let chatHistory = [];
+let chatLocked = false;
+let assessStarted = false;
+
+function initAssess(){
+  if (assessStarted) return;
+  assessStarted = true;
+  document.getElementById('resultArea').style.display = 'none';
+  document.getElementById('chatWindow').innerHTML = '';
+  chatHistory = [];
+  appendMsg('ai', "Hey 👋 I'm Wells — think of me as a quick, judgment-free chat about how social media's been treating you lately. Nothing formal, just tell me what's going on. To start, how much time would you say you spend on social media on a typical day?");
+  chatHistory.push({role:'assistant', content:"Hey 👋 I'm Wells — think of me as a quick, judgment-free chat about how social media's been treating you lately. Nothing formal, just tell me what's going on. To start, how much time would you say you spend on social media on a typical day?"});
+  document.getElementById('chatInput').disabled = false;
+  document.getElementById('chatSendBtn').disabled = false;
+  document.getElementById('chatInput').focus();
+}
+
+function appendMsg(role, text) {
+  const win = document.getElementById('chatWindow');
+  const row = document.createElement('div');
+  row.className = 'msg-row ' + role;
+  row.innerHTML = `<div class="msg-avatar ${role}">${role==='ai'?'🤖':'🙂'}</div><div class="msg-bubble">${escapeHtml(text)}</div>`;
+  win.appendChild(row);
+  win.scrollTop = win.scrollHeight;
+  return row;
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function showTyping() {
+  const win = document.getElementById('chatWindow');
+  const row = document.createElement('div');
+  row.className = 'typing-row';
+  row.id = 'typingRow';
+  row.innerHTML = `<div class="msg-avatar ai">🤖</div><div class="typing-bubble"><span></span><span></span><span></span></div>`;
+  win.appendChild(row);
+  win.scrollTop = win.scrollHeight;
+}
+function hideTyping(){
+  const t = document.getElementById('typingRow');
+  if(t) t.remove();
+}
+
+async function sendChat(){
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if(!text || chatLocked) return;
+  chatLocked = true;
+  input.value='';
+  input.disabled = true;
+  document.getElementById('chatSendBtn').disabled = true;
+
+  appendMsg('user', text);
+  chatHistory.push({role:'user', content:text});
+  showTyping();
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        system: CHAT_SYSTEM_PROMPT,
+        messages: chatHistory.map(m=>({role:m.role, content:m.content}))
+      })
+    });
+    if (!response.ok) {
+      const errBody = await response.text();
+      console.error('API error', response.status, errBody);
+      throw new Error(`HTTP ${response.status}: ${errBody.slice(0,200)}`);
+    }
+    const data = await response.json();
+    if (data.error) {
+      console.error('API returned error', data.error);
+      throw new Error(data.error.message || JSON.stringify(data.error));
+    }
+    let reply = data.content?.map(b=>b.text||'').join('') || "Sorry, I didn't catch that — could you say that again?";
+
+    hideTyping();
+
+    if (reply.includes('[[READY_FOR_REPORT]]')) {
+      reply = reply.replace('[[READY_FOR_REPORT]]','').trim();
+      if(reply) { appendMsg('ai', reply); chatHistory.push({role:'assistant', content:reply}); }
+      input.disabled = true;
+      document.getElementById('chatSendBtn').disabled = true;
+      setTimeout(()=>generateReport(), 600);
+      return;
+    }
+
+    appendMsg('ai', reply);
+    chatHistory.push({role:'assistant', content:reply});
+  } catch(e) {
+    hideTyping();
+    console.error('Chat fetch failed:', e);
+    appendMsg('ai', `⚠️ Connection issue: ${e.message}. (Check the browser console for details — this usually means the page isn't running in an environment with API access.)`);
+  }
+
+
+  chatLocked = false;
+  input.disabled = false;
+  document.getElementById('chatSendBtn').disabled = false;
+  input.focus();
+}
+
+async function generateReport(){
+  showTyping();
+  document.getElementById('chatWindow').scrollTop = document.getElementById('chatWindow').scrollHeight;
+
+  try {
+    const response = await fetch("/api/report", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        system: "Based on the full conversation, call generate_wellbeing_report with your best holistic assessment of this student.",
+        messages: [...chatHistory.map(m=>({role:m.role, content:m.content})),
+          {role:'user', content:'Please generate my wellbeing report now based on everything I told you.'}],
+        tools: [REPORT_TOOL],
+        tool_choice: {type:"tool", name:"generate_wellbeing_report"}
+      })
+    });
+    const data = await response.json();
+    const toolUse = data.content?.find(b=>b.type==='tool_use');
+    hideTyping();
+    if(toolUse) {
+      renderReport(toolUse.input);
+    } else {
+      appendMsg('ai', "I've got a good picture of things, but I'm having trouble compiling your report right now. Want to try again?");
+    }
+  } catch(e) {
+    hideTyping();
+    appendMsg('ai', "Something went wrong putting your report together. Let's try once more — refresh and chat with me again?");
+  }
+}
+
+function getSimilarPct(sev){return{Healthy:15,Moderate:25,'At-Risk':35,Crisis:25}[sev]??25;}
+function toggleReco(el){el.classList.toggle('open');}
+
+function renderReport(r){
+  const totalScore = Math.max(0, Math.min(100, Math.round(r.risk_score)));
+  let severity,sevColor,sevLabel,icon,clusterName,clusterDesc,clusterColor;
+  if(totalScore<=20){severity='Healthy';sevColor='#2d7a4f';sevLabel='Low Risk';icon='🟢';clusterName='Healthy Balanced';clusterDesc="You're in great shape — low usage, good sleep, strong mental health.";clusterColor='#2d7a4f';}
+  else if(totalScore<=45){severity='Moderate';sevColor='#3b6fb5';sevLabel='Moderate Risk';icon='🔵';clusterName='Moderate Users';clusterDesc="You're managing well but have some habits worth improving.";clusterColor='#3b6fb5';}
+  else if(totalScore<=70){severity='At-Risk';sevColor='#c17a3a';sevLabel='High Risk';icon='🟡';clusterName='At-Risk Majority';clusterDesc="Your digital habits are starting to affect your wellbeing.";clusterColor='#c17a3a';}
+  else{severity='Crisis';sevColor='#b54040';sevLabel='Critical Risk';icon='🔴';clusterName='Crisis Zone';clusterDesc="Immediate changes are needed — your habits are significantly impacting your life.";clusterColor='#b54040';}
+
+  const userSleep = r.sleep_hours ?? 6;
+  const userUsage = r.usage_hours ?? 5;
+  const harmPct = Math.min(99, Math.max(1, Math.round(totalScore*0.9)));
+  const recos = (r.action_items||[]).map(a=>({icon:a.icon||'✨', title:a.title, priority:a.priority||'Medium', body:a.body}));
+  const pOrder={High:0,Medium:1,Low:2};
+  recos.sort((a,b)=>pOrder[a.priority]-pOrder[b.priority]);
+
+  const R=65;const C=2*Math.PI*R;const offset=C*(1-totalScore/100);
+  const ra = document.getElementById('resultArea');
+  ra.style.display = 'block';
+
+  ra.innerHTML = `<div class="result-wrap" style="padding-top:1.5rem">
+    <div class="score-hero">
+      <div class="score-ring-wrap">
+        <svg class="score-ring-svg" width="160" height="160" viewBox="0 0 160 160">
+          <circle class="score-ring-bg" cx="80" cy="80" r="${R}"/>
+          <circle class="score-ring-fill" cx="80" cy="80" r="${R}" stroke="${sevColor}" stroke-dasharray="${C}" stroke-dashoffset="${C}" id="ringFill"/>
+        </svg>
+        <div class="score-center"><div class="score-num" style="color:${sevColor}">${totalScore}</div><div class="score-denom">/100</div></div>
+      </div>
+      <div class="score-label">${icon} ${sevLabel}</div>
+      <div class="score-sub">Your Digital Wellbeing Risk Score</div>
+    </div>
+
+    <div class="breakdown-grid">
+      <div class="bd-card"><div class="bd-icon">📱</div><div class="bd-label">Daily Usage</div><div class="bd-val" style="color:${userUsage>5?'#b54040':userUsage>3?'#c17a3a':'#2d7a4f'}">${userUsage}h/day</div></div>
+      <div class="bd-card"><div class="bd-icon">😴</div><div class="bd-label">Sleep</div><div class="bd-val" style="color:${userSleep<6?'#b54040':userSleep<7.5?'#c17a3a':'#2d7a4f'}">${userSleep}h/night</div></div>
+      <div class="bd-card"><div class="bd-icon">📚</div><div class="bd-label">Academic Risk</div><div class="bd-val" style="color:${harmPct>65?'#b54040':harmPct>35?'#c17a3a':'#2d7a4f'}">${harmPct}%</div></div>
+    </div>
+
+    <div class="cluster-result" style="border-color:${clusterColor}">
+      <div class="cr-icon">${icon}</div>
+      <div><div class="cr-name">${clusterName}</div><div class="cr-desc">${clusterDesc}</div>
+      <div class="cr-badge" style="background:${clusterColor}18;color:${clusterColor}">Similar to ${getSimilarPct(severity)}% of 12,038 students in our dataset</div></div>
+    </div>
+
+    <div class="severity-wrap">
+      <div class="severity-label">Risk Spectrum — where you sit</div>
+      <div class="severity-track"><div class="severity-fill" id="sevFill" style="width:0%;background:linear-gradient(90deg,#2d7a4f,#3b6fb5,#c17a3a,#b54040)"></div></div>
+      <div class="severity-ticks"><span>Healthy</span><span>Moderate</span><span>At-Risk</span><span>Crisis</span></div>
+    </div>
+
+    <div class="ai-box">
+      <div class="ai-box-header">
+        <div class="ai-box-icon">🤖</div>
+        <div><div class="ai-box-title">Wells' Analysis</div><div class="ai-box-sub">Google Gemini · based on your conversation</div></div>
+      </div>
+      <div class="ai-box-body" id="aiBody"></div>
+    </div>
+
+    <div class="reco-section">
+      <div class="reco-section-title">Your Personalised Action Plan</div>
+      ${recos.map(rc=>`<div class="reco-item" onclick="toggleReco(this)"><div class="reco-item-head"><div class="reco-item-icon">${rc.icon}</div><div class="reco-item-title">${rc.title}</div><div class="reco-priority ${rc.priority==='High'?'p-high':rc.priority==='Medium'?'p-med':'p-low'}">${rc.priority}</div><div class="chevron">▼</div></div><div class="reco-item-body">${rc.body}</div></div>`).join('')}
+    </div>
+
+    <button class="btn-retake" onclick="assessStarted=false;initAssess()">↺ Start a New Chat</button>
+    <button class="btn-retake" onclick="showPage('diary')" style="margin-top:0.5rem;color:var(--accent);border-color:var(--accent)">📖 Log this in My Diary</button>
+    <button class="btn-retake" onclick="showPage('dashboard')" style="margin-top:0.5rem">View Full Research Dashboard →</button>
+  </div>`;
+
+  setTimeout(()=>{
+    document.getElementById('ringFill').style.strokeDashoffset = offset;
+    document.getElementById('sevFill').style.width = totalScore+'%';
+    document.getElementById('sevFill').style.transition = 'width 1.2s ease';
+  }, 100);
+
+  // typewriter for summary
+  const el = document.getElementById('aiBody');
+  const text = r.summary || '';
+  let i = 0;
+  function type(){
+    if(i < text.length){ el.textContent += text[i++]; setTimeout(type, 10); }
+  }
+  type();
+
+  ra.scrollIntoView({behavior:'smooth', block:'start'});
+}
+</script>
+</body>
+</html>
